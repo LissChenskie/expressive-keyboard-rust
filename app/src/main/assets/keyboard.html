@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
+@font-face{font-family:"Nunito";font-weight:500;font-display:block;src:url(fonts/nunito-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Nunito";font-weight:500;font-display:block;src:url(fonts/nunito-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Comfortaa";font-weight:500;font-display:block;src:url(fonts/comfortaa-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Comfortaa";font-weight:500;font-display:block;src:url(fonts/comfortaa-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Unbounded";font-weight:500;font-display:block;src:url(fonts/unbounded-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Unbounded";font-weight:500;font-display:block;src:url(fonts/unbounded-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:block;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:block;src:url(fonts/jetbrains-mono-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Caveat";font-weight:500;font-display:block;src:url(fonts/caveat-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Caveat";font-weight:500;font-display:block;src:url(fonts/caveat-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 :root{
+  --font:"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;
   --bg:#F3EDF7; --key:#FFFBFE; --keyText:#1D1B20; --fn:#E8DEF8; --fnText:#1D192B;
   --accent:#6750A4; --onAccent:#FFFFFF; --press:#D0BCFF;
   --spring:cubic-bezier(.34,1.8,.5,1);
@@ -13,7 +24,7 @@
 html,body{margin:0;height:100%;overflow:hidden}
 body{
   background:var(--bg);color:var(--keyText);
-  font-family:"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;
+  font-family:var(--font);
   display:flex;flex-direction:column;gap:6px;padding:5px 5px 7px;
   -webkit-user-select:none;user-select:none;transition:background .3s;
 }
@@ -37,6 +48,16 @@ svg{width:22px;height:22px;display:block}
 .chip:active{transform:scale(.96);border-radius:12px}
 .chip svg{width:18px;height:18px;flex:none}
 .chip span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* кнопка настроек: "печенька" из Material 3 Expressive */
+.sb{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center;color:var(--fnText)}
+.sb .cookie{position:absolute;inset:0;width:40px;height:40px;fill:var(--fn);
+  transition:transform .7s var(--spring),fill .25s}
+.sb .gear{position:relative;width:20px;height:20px;transition:transform .7s var(--spring),color .25s}
+.sb:active .cookie{transform:rotate(40deg) scale(.9)}
+.sb.on{color:var(--onAccent)}
+.sb.on .cookie{fill:var(--accent);transform:rotate(90deg) scale(1.06)}
+.sb.on .gear{transform:rotate(-90deg)}
 
 /* клавиши */
 #keys{flex:1;display:flex;flex-direction:column;gap:7px;touch-action:none;animation:fade .3s}
@@ -86,6 +107,32 @@ svg{width:22px;height:22px;display:block}
 .x svg{width:16px;height:16px}
 .empty{grid-column:1/-1;text-align:center;opacity:.55;padding:48px 20px;font-size:14px}
 
+/* панель настроек */
+#setPanel{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:0 4px 6px;animation:fade .3s}
+#setPanel::-webkit-scrollbar{display:none}
+.sec{font-size:13px;font-weight:600;opacity:.7;margin:10px 4px 8px}
+.sec:first-child{margin-top:4px}
+.sw{display:flex;justify-content:space-between;padding:6px 7px}
+.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  transition:border-radius .5s var(--spring),transform .5s var(--spring),box-shadow .2s}
+.dot svg{width:18px;height:18px}
+.dot.sel{border-radius:11px;transform:rotate(45deg) scale(1.05);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--keyText)}
+.dot.sel svg{transform:rotate(-45deg)}
+.seg{display:flex;gap:4px}
+.seg div{flex:1;height:40px;display:grid;place-items:center;font-size:14px;font-weight:600;
+  background:var(--key);border-radius:10px;transition:border-radius .5s var(--spring),background .2s,color .2s}
+.seg div:first-child{border-radius:20px 10px 10px 20px}
+.seg div:last-child{border-radius:10px 20px 20px 10px}
+.seg div.sel{background:var(--accent);color:var(--onAccent);border-radius:20px}
+.fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fc{height:62px;border-radius:16px;background:var(--key);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;
+  transition:border-radius .5s var(--spring),background .2s,color .2s,transform .3s var(--spring)}
+.fc:active{transform:scale(.94)}
+.fc b{font-size:22px;font-weight:500;line-height:1.1}
+.fc span{font-size:11px;opacity:.7;font-family:system-ui,sans-serif}
+.fc.sel{background:var(--accent);color:var(--onAccent);border-radius:30px}
+
 @keyframes pop{from{transform:scale(.7);opacity:0}}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 </style>
@@ -94,10 +141,17 @@ svg{width:22px;height:22px;display:block}
 
 <div id="top">
   <div class="ib" id="clipBtn"></div>
+  <div class="sb" id="setBtn"></div>
   <div class="chip hidden" id="chip"><span id="chipText"></span></div>
 </div>
 
 <div id="keys"></div>
+
+<div id="setPanel" class="hidden">
+  <div class="sec">Цвет</div><div class="sw" id="swatches"></div>
+  <div class="sec">Тема</div><div class="seg" id="modeSeg"></div>
+  <div class="sec">Шрифт</div><div class="fonts" id="fonts"></div>
+</div>
 
 <div id="clipPanel" class="hidden">
   <div class="ph"><span>Буфер обмена</span><div class="tb" id="clearBtn">Очистить</div></div>
@@ -161,6 +215,7 @@ let chipDismissedAt = 0;
 
 const $ = id => document.getElementById(id);
 const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
+const setPanel = $('setPanel'), setBtn = $('setBtn');
 const clipBtn = $('clipBtn'), chip = $('chip');
 clipBtn.innerHTML = ICON.clip;
 chip.insertAdjacentHTML('afterbegin', ICON.clip);
@@ -335,19 +390,25 @@ function onClipsChanged() {
 function updateChip() {
   const age = A.lastClipAge();
   const fresh = clips.length && age < 120000 && Date.now() - age > chipDismissedAt + 50;
-  chip.classList.toggle('hidden', !fresh || panel);
+  chip.classList.toggle('hidden', !fresh || !!panel);
   if (fresh) $('chipText').textContent = clips[0].replace(/\s+/g, ' ');
 }
 
-function togglePanel(on) {
-  panel = on;
-  keysEl.classList.toggle('hidden', on);
-  panelEl.classList.toggle('hidden', !on);
-  clipBtn.classList.toggle('on', on);
+// panel: false | 'clip' | 'set'
+function openPanel(name) {
+  panel = name || false;
+  keysEl.classList.toggle('hidden', !!panel);
+  panelEl.classList.toggle('hidden', panel !== 'clip');
+  setPanel.classList.toggle('hidden', panel !== 'set');
+  clipBtn.classList.toggle('on', panel === 'clip');
+  setBtn.classList.toggle('on', panel === 'set');
+  if (panel === 'set') renderSettings();
   updateChip();
 }
+function togglePanel(on) { openPanel(on ? 'clip' : false); }
 
-clipBtn.addEventListener('click', () => { A.haptic(); togglePanel(!panel); });
+clipBtn.addEventListener('click', () => { A.haptic(); openPanel(panel === 'clip' ? false : 'clip'); });
+setBtn.addEventListener('click', () => { A.haptic(); openPanel(panel === 'set' ? false : 'set'); });
 chip.addEventListener('click', () => { A.haptic(); A.pasteClip(0); chipDismissedAt = Date.now(); updateChip(); });
 $('clearBtn').addEventListener('click', () => { A.haptic(); A.clearClips(); });
 listEl.addEventListener('click', e => {
@@ -357,8 +418,95 @@ listEl.addEventListener('click', e => {
   if (card) { A.haptic(); A.pasteClip(+card.dataset.i); togglePanel(false); }
 });
 
+// ---------- настройки: цвет, тема, шрифт ----------
+
+function cookiePath(n, size, depth) {   // круг с волнистым краем
+  const c = size / 2, R = c - depth; let d = '';
+  for (let i = 0; i <= 360; i += 2) {
+    const a = i * Math.PI / 180, r = R + depth * Math.cos(n * a);
+    d += (i ? 'L' : 'M') + (c + r * Math.cos(a)).toFixed(2) + ' ' + (c + r * Math.sin(a)).toFixed(2);
+  }
+  return d + 'Z';
+}
+setBtn.innerHTML = `<svg class="cookie" viewBox="0 0 40 40"><path d="${cookiePath(9, 40, 1.8)}"/></svg>
+  <svg class="gear" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>`;
+
+const PRESETS = [
+  { id: 'you' }, { id: 'violet', h: 265 }, { id: 'pink', h: 330 }, { id: 'red', h: 5 },
+  { id: 'orange', h: 28 }, { id: 'green', h: 145 }, { id: 'teal', h: 180 }, { id: 'blue', h: 215 },
+  { id: 'mono', h: 240, s: 0 },
+];
+const MODES = [['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']];
+const FONTS = [
+  { id: 'system', name: 'Системный', css: '"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif' },
+  { id: 'nunito', name: 'Nunito', css: 'Nunito,sans-serif' },
+  { id: 'comfortaa', name: 'Comfortaa', css: 'Comfortaa,sans-serif' },
+  { id: 'unbounded', name: 'Unbounded', css: 'Unbounded,sans-serif' },
+  { id: 'mono', name: 'Mono', css: '"JetBrains Mono",monospace' },
+  { id: 'caveat', name: 'Caveat', css: 'Caveat,cursive' },
+];
+
+let cfg = { color: 'you', mode: 'auto', font: 'system' };
+try { Object.assign(cfg, JSON.parse(store('cfg') || '{}')); } catch (e) {}
+let sys = null;   // цвета системы (из обоев), приходят из Kotlin
+
+function palette(h, sat, dark) {
+  const c = (s, l) => `hsl(${h} ${Math.round(s * sat)}% ${l}%)`;
+  return dark
+    ? { bg: c(18, 9), key: c(14, 19), keyText: c(20, 92), fn: c(28, 28), fnText: c(60, 90),
+        accent: c(75, 78), onAccent: c(50, 18), press: c(35, 36) }
+    : { bg: c(45, 93), key: c(60, 99), keyText: c(15, 12), fn: c(50, 85), fnText: c(40, 15),
+        accent: c(55, 45), onAccent: '#ffffff', press: c(65, 78) };
+}
+const cv = document.createElement('canvas').getContext('2d');
+const toHex = css => { cv.fillStyle = '#000'; cv.fillStyle = css; return cv.fillStyle; };
+
+function isDark() {
+  if (cfg.mode !== 'auto') return cfg.mode === 'dark';
+  return sys ? !!sys.night : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function themeFor(id, dark) {
+  if (id === 'you') return sys ? (dark ? sys.dark : sys.light) : palette(265, 1, dark);
+  const p = PRESETS.find(p => p.id === id) || PRESETS[1];
+  return palette(p.h, p.s ?? 1, dark);
+}
+function applyTheme() {
+  const t = themeFor(cfg.color, isDark());
+  const root = document.documentElement.style;
+  for (const k in t) root.setProperty('--' + k, t[k]);
+  root.setProperty('--font', (FONTS.find(f => f.id === cfg.font) || FONTS[0]).css);
+  if (A.setNavColor) A.setNavColor(toHex(t.bg));
+}
+function saveCfg() { store('cfg', JSON.stringify(cfg)); applyTheme(); renderSettings(); }
+
+function renderSettings() {
+  const dark = isDark();
+  $('swatches').innerHTML = PRESETS.map(p => {
+    const t = themeFor(p.id, dark);
+    const bg = p.id === 'you'
+      ? `conic-gradient(${t.accent} 0 25%, ${t.fn} 0 50%, ${t.press} 0 75%, ${t.key} 0)`
+      : t.accent;
+    const icon = p.id === 'you'
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>' : '';
+    return `<div class="dot ${cfg.color === p.id ? 'sel' : ''}" data-c="${p.id}" style="background:${bg};color:${t.onAccent}">${icon}</div>`;
+  }).join('');
+  $('modeSeg').innerHTML = MODES.map(([id, n]) =>
+    `<div class="${cfg.mode === id ? 'sel' : ''}" data-m="${id}">${n}</div>`).join('');
+  $('fonts').innerHTML = FONTS.map(f =>
+    `<div class="fc ${cfg.font === f.id ? 'sel' : ''}" data-f="${f.id}"><b style='font-family:${f.css}'>Аа</b><span>${f.name}</span></div>`).join('');
+}
+setPanel.addEventListener('click', e => {
+  const d = e.target.closest('[data-c]'), m = e.target.closest('[data-m]'), f = e.target.closest('[data-f]');
+  if (!d && !m && !f) return;
+  A.haptic();
+  if (d) cfg.color = d.dataset.c;
+  if (m) cfg.mode = m.dataset.m;
+  if (f) cfg.font = f.dataset.f;
+  saveCfg();
+});
+
 // ---------- вызовы из Kotlin ----------
-function setTheme(t) { for (const k in t) document.documentElement.style.setProperty('--' + k, t[k]); }
+function setTheme(t) { sys = t.light ? t : { light: t, dark: t, night: false }; applyTheme(); if (panel === 'set') renderSettings(); }
 function setEnter(kind) {
   enterKind = kind;
   const el = keysEl.querySelector('.enter');
@@ -375,6 +523,7 @@ function autoCaps(on) {
   applyCase();
 }
 
+applyTheme();
 render();
 onClipsChanged();
 </script>

@@ -78,8 +78,6 @@ class KeyboardService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         grabClip()
-        val bg = colors()["bg"]
-        if (bg != null) window.window?.navigationBarColor = Color.parseColor(bg)
         syncState()
     }
 
@@ -93,7 +91,13 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun syncState() {
-        js("setTheme(${JSONObject(colors())})")
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val theme = JSONObject()
+            .put("light", JSONObject(colors(false)))
+            .put("dark", JSONObject(colors(true)))
+            .put("night", night)
+        js("setTheme($theme)")
         js("setEnter('${enterKind()}')")
         js("setMode('${modeOf()}')")
         js("onClipsChanged()")
@@ -104,9 +108,8 @@ class KeyboardService : InputMethodService() {
 
     private fun c(id: Int) = String.format("#%06X", 0xFFFFFF and getColor(id))
 
-    private fun colors(): Map<String, String> {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+    // цвета системы для светлой и тёмной темы (на Android 12+ из обоев)
+    private fun colors(night: Boolean): Map<String, String> {
         if (Build.VERSION.SDK_INT >= 31) {
             return if (night) mapOf(
                 "bg" to c(android.R.color.system_neutral1_900),
@@ -239,6 +242,13 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun haptic() {
             main.post { web?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
+        }
+
+        @JavascriptInterface
+        fun setNavColor(color: String) {
+            main.post {
+                try { window.window?.navigationBarColor = Color.parseColor(color) } catch (e: Exception) {}
+            }
         }
 
         @JavascriptInterface
