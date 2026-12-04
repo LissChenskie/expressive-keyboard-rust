@@ -109,23 +109,23 @@ class KeyboardService : InputMethodService() {
             Configuration.UI_MODE_NIGHT_YES
         if (Build.VERSION.SDK_INT >= 31) {
             return if (night) mapOf(
-                "bg" to c(android.R.color.system_accent2_900),
-                "key" to c(android.R.color.system_accent2_800),
-                "keyText" to c(android.R.color.system_accent2_50),
-                "fn" to c(android.R.color.system_accent1_700),
-                "fnText" to c(android.R.color.system_accent1_100),
+                "bg" to c(android.R.color.system_neutral1_900),
+                "key" to c(android.R.color.system_neutral2_800),
+                "keyText" to c(android.R.color.system_neutral1_50),
+                "fn" to c(android.R.color.system_accent2_700),
+                "fnText" to c(android.R.color.system_accent2_100),
                 "accent" to c(android.R.color.system_accent1_200),
                 "onAccent" to c(android.R.color.system_accent1_800),
-                "press" to c(android.R.color.system_accent1_600)
+                "press" to c(android.R.color.system_accent1_700)
             ) else mapOf(
-                "bg" to c(android.R.color.system_accent2_100),
+                "bg" to c(android.R.color.system_neutral1_50),
                 "key" to c(android.R.color.system_neutral1_10),
                 "keyText" to c(android.R.color.system_neutral1_900),
-                "fn" to c(android.R.color.system_accent2_200),
+                "fn" to c(android.R.color.system_accent2_100),
                 "fnText" to c(android.R.color.system_accent2_900),
                 "accent" to c(android.R.color.system_accent1_600),
                 "onAccent" to c(android.R.color.system_accent1_0),
-                "press" to c(android.R.color.system_accent1_300)
+                "press" to c(android.R.color.system_accent1_200)
             )
         }
         return if (night) mapOf(
