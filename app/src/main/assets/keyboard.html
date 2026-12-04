@@ -221,6 +221,7 @@ function applyCase() {
 const active = new Map();
 
 keysEl.addEventListener('pointerdown', e => {
+  e.stopPropagation();
   const el = e.target.closest('.k') || nearestKey(e.clientX, e.clientY, e.target.closest('.row') || rowAt(e.clientY));
   if (!el) return;
   e.preventDefault();
@@ -284,7 +285,8 @@ function release(e) {
 }
 // касание в отступе страницы (у самого края) тоже ловим
 document.addEventListener('pointerdown', e => {
-  if (!keysEl.contains(e.target) && !panel && !e.target.closest('#top')) {
+  // e.target.isConnected: клавиша, которую только что убрал render() (после ?123), — это не тап у края
+  if (e.target.isConnected && !keysEl.contains(e.target) && !panel && !e.target.closest('#top')) {
     keysEl.dispatchEvent(new PointerEvent('pointerdown', e));
   }
 });
