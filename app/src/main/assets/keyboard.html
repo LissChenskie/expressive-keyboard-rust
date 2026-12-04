@@ -1,0 +1,380 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{
+  --bg:#F3EDF7; --key:#FFFBFE; --keyText:#1D1B20; --fn:#E8DEF8; --fnText:#1D192B;
+  --accent:#6750A4; --onAccent:#FFFFFF; --press:#D0BCFF;
+  --spring:cubic-bezier(.34,1.8,.5,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--keyText);
+  font-family:"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif;
+  display:flex;flex-direction:column;gap:6px;padding:5px 5px 7px;
+  -webkit-user-select:none;user-select:none;transition:background .3s;
+}
+svg{width:22px;height:22px;display:block}
+.hidden{display:none!important}
+
+/* верхняя полоска */
+#top{height:40px;flex:none;display:flex;align-items:center;gap:8px;touch-action:none}
+.ib{
+  width:40px;height:40px;flex:none;border-radius:50%;
+  background:var(--fn);color:var(--fnText);display:grid;place-items:center;
+  transition:border-radius .45s var(--spring),background .2s,color .2s,transform .35s var(--spring);
+}
+.ib:active{transform:scale(.88)}
+.ib.on{border-radius:14px;background:var(--accent);color:var(--onAccent)}
+.chip{
+  flex:1;min-width:0;height:36px;border-radius:18px;padding:0 14px;
+  background:var(--fn);color:var(--fnText);display:flex;align-items:center;gap:8px;font-size:14px;
+  animation:pop .5s var(--spring);transition:transform .3s var(--spring),border-radius .3s var(--spring);
+}
+.chip:active{transform:scale(.96);border-radius:12px}
+.chip svg{width:18px;height:18px;flex:none}
+.chip span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* клавиши */
+#keys{flex:1;display:flex;flex-direction:column;gap:7px;touch-action:none;animation:fade .3s}
+.row{flex:1;display:flex;gap:5px}
+.half{flex:.5}
+.k{
+  flex:1 1 0;min-width:0;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:10px;background:var(--key);color:var(--keyText);font-size:23px;
+  transition:border-radius .5s var(--spring),transform .4s var(--spring),background-color .25s,color .25s;
+}
+.k.down{
+  border-radius:24px;transform:scale(.88);background:var(--press);
+  transition-duration:.1s,.1s,.06s,.06s;
+}
+.k i{position:absolute;top:3px;right:5px;font-size:11px;font-style:normal;opacity:.5}
+.k.pop{background:var(--accent);color:var(--onAccent)}
+.fn{background:var(--fn);color:var(--fnText);font-size:15px;font-weight:600}
+.w15{flex-grow:1.5}
+.space{flex-grow:4.6;border-radius:999px;font-size:13px;font-weight:500}
+.space span{opacity:.55}
+.enter{background:var(--accent);color:var(--onAccent);border-radius:20px}
+.enter.down{background:var(--accent);border-radius:999px}
+.shift.on{background:var(--accent);color:var(--onAccent);border-radius:999px}
+.shift.lock::after{content:"";position:absolute;bottom:7px;width:14px;height:3px;border-radius:2px;background:currentColor}
+
+/* панель буфера обмена */
+#clipPanel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;animation:fade .3s}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 8px;font-size:16px;font-weight:600}
+.tb{padding:8px 16px;border-radius:999px;background:var(--fn);color:var(--fnText);font-size:13px;font-weight:600;
+  transition:transform .3s var(--spring),border-radius .3s var(--spring)}
+.tb:active{transform:scale(.92);border-radius:10px}
+#clipList{
+  flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;align-content:start;padding-bottom:4px;touch-action:pan-y;
+}
+#clipList::-webkit-scrollbar{display:none}
+.card{
+  position:relative;min-height:66px;padding:12px 32px 12px 14px;border-radius:20px;
+  background:var(--key);font-size:14px;line-height:1.3;
+  animation:pop .5s var(--spring) backwards;
+  transition:border-radius .4s var(--spring),transform .3s var(--spring),background .2s;
+}
+.card:active{border-radius:30px;transform:scale(.96);background:var(--press)}
+.ct{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;opacity:.55}
+.x svg{width:16px;height:16px}
+.empty{grid-column:1/-1;text-align:center;opacity:.55;padding:48px 20px;font-size:14px}
+
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <div class="ib" id="clipBtn"></div>
+  <div class="chip hidden" id="chip"><span id="chipText"></span></div>
+</div>
+
+<div id="keys"></div>
+
+<div id="clipPanel" class="hidden">
+  <div class="ph"><span>Буфер обмена</span><div class="tb" id="clearBtn">Очистить</div></div>
+  <div id="clipList"></div>
+</div>
+
+<script>
+// ---------- связь с Android (а в браузере — заглушка для превью) ----------
+const A = window.Android || (() => {
+  let clips = ['Привет! Это пример текста из буфера', 'https://example.com', 'Встреча в 15:00 у главного входа'];
+  return {
+    type: t => console.log('type', t), backspace() {}, enter() {}, haptic() {}, switchIme() {},
+    getClips: () => JSON.stringify(clips), lastClipAge: () => 0,
+    pasteClip: i => console.log('paste', clips[i]),
+    deleteClip: i => { clips.splice(i, 1); onClipsChanged(); },
+    clearClips: () => { clips = []; onClipsChanged(); }
+  };
+})();
+
+// ---------- иконки ----------
+const S = (d, stroke) => stroke
+  ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
+  : `<svg viewBox="0 0 24 24" fill="currentColor">${d}</svg>`;
+const ICON = {
+  shift: S('<path d="M12 4l8 9h-4.5v7h-7v-7H4z"/>', true),
+  shiftOn: S('<path d="M12 3l9 10h-5v8H8v-8H3z"/>'),
+  bksp: S('<path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M11 9l6 6M17 9l-6 6"/>', true),
+  globe: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', true),
+  clip: S('<rect x="5" y="5" width="14" height="16" rx="3"/><path d="M9 3h6v4H9z"/>', true),
+  close: S('<path d="M6 6l12 12M18 6L6 18"/>', true),
+};
+const ENTER = {
+  enter: S('<path d="M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z"/>'),
+  search: S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>', true),
+  send: S('<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>'),
+  go: S('<path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>'),
+  next: S('<path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>'),
+  done: S('<path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>'),
+};
+
+// ---------- раскладки ----------
+const LAYOUTS = {
+  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+  ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю'],
+};
+const SYM  = ['1234567890', '@#$_&-+()/', '*"\':;!?'];
+const SYM2 = ['~`|•√π÷×¶∆', '£€¥^°={}\\', '%©®™✓[]'];
+const ALT  = { 'е': 'ё', 'ь': 'ъ' };   // долгое нажатие
+
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let lang = store('lang') || 'en';
+let layer = 'abc';          // abc | sym | sym2
+let shift = 0;              // 0 выкл, 1 одна буква, 2 caps lock
+let lastShift = 0;
+let enterKind = 'enter';
+let clips = [];
+let panel = false;
+let chipDismissedAt = 0;
+
+const $ = id => document.getElementById(id);
+const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
+const clipBtn = $('clipBtn'), chip = $('chip');
+clipBtn.innerHTML = ICON.clip;
+chip.insertAdjacentHTML('afterbegin', ICON.clip);
+
+function key(k, label, cls = '', extra = '') {
+  return `<div class="k ${cls}" data-k="${esc(k)}" ${extra}>${label}</div>`;
+}
+
+function render() {
+  const rows = layer === 'abc' ? LAYOUTS[lang] : layer === 'sym' ? SYM : SYM2;
+  const pad = layer === 'abc' && lang === 'en';
+  let h = '';
+  rows.forEach((r, i) => {
+    h += '<div class="row">';
+    if (i === 2) {
+      h += layer === 'abc' ? key('shift', ICON.shift, 'fn w15 shift')
+         : layer === 'sym' ? key('sym2', esc('=\\<'), 'fn w15')
+         : key('sym', '?123', 'fn w15');
+    }
+    if (i === 1 && pad) h += '<div class="half"></div>';
+    for (const c of r) {
+      const alt = ALT[c];
+      h += key(c, esc(c) + (alt ? `<i>${esc(alt)}</i>` : ''), 'ch', alt ? `data-alt="${esc(alt)}"` : '');
+    }
+    if (i === 1 && pad) h += '<div class="half"></div>';
+    if (i === 2) h += key('bksp', ICON.bksp, 'fn w15');
+    h += '</div>';
+  });
+  const abcLabel = lang === 'ru' ? 'АБВ' : 'ABC';
+  h += '<div class="row">'
+     + key(layer === 'abc' ? 'sym' : 'abc', layer === 'abc' ? '?123' : abcLabel, 'fn w15')
+     + key('lang', ICON.globe, 'fn', 'data-long="ime"')
+     + key(',', ',', 'ch')
+     + key('space', `<span>${lang === 'ru' ? 'Русский' : 'English'}</span>`, 'space')
+     + key('.', '.', 'ch')
+     + key('enter', ENTER[enterKind] || ENTER.enter, 'enter w15')
+     + '</div>';
+  keysEl.innerHTML = h;
+  applyCase();
+}
+
+function applyCase() {
+  if (layer === 'abc') {
+    keysEl.querySelectorAll('.k.ch').forEach(el => {
+      const c = el.dataset.k;
+      el.firstChild.nodeValue = shift ? c.toUpperCase() : c;
+    });
+  }
+  const s = keysEl.querySelector('.shift');
+  if (s) {
+    s.classList.toggle('on', shift > 0);
+    s.classList.toggle('lock', shift === 2);
+    s.innerHTML = shift ? ICON.shiftOn : ICON.shift;
+  }
+}
+
+// ---------- нажатия ----------
+const active = new Map();
+
+keysEl.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.k') || nearestKey(e.clientX, e.clientY, e.target.closest('.row') || rowAt(e.clientY));
+  if (!el) return;
+  e.preventDefault();
+  el.classList.add('down');
+  A.haptic();
+  const s = { el, k: el.dataset.k, t: 0, r: 0, done: false, at: performance.now() };
+  active.set(e.pointerId, s);
+
+  if (s.k === 'bksp') {
+    A.backspace();
+    s.t = setTimeout(() => { s.r = setInterval(() => A.backspace(), 50); }, 420);
+  } else if (el.dataset.alt || el.dataset.long) {
+    s.t = setTimeout(() => {
+      s.done = true;
+      A.haptic();
+      el.classList.add('pop');
+      if (el.dataset.alt) typeChar(el.dataset.alt);
+      else if (el.dataset.long === 'ime') A.switchIme();
+    }, 400);
+  } else {
+    press(s.k);
+  }
+});
+
+// тап в отступ у края экрана — ищем ряд по высоте пальца
+function rowAt(y) {
+  return [...keysEl.querySelectorAll('.row')].find(r => {
+    const b = r.getBoundingClientRect(); return y >= b.top && y <= b.bottom;
+  }) || null;
+}
+
+function nearestKey(x, y, row) {
+  // внутри ряда (щель, пустой край) — ближайшая клавиша ряда; между рядами — не дальше ~40px
+  let best = null, bd = row ? Infinity : 1600;
+  for (const k of (row || keysEl).querySelectorAll('.k')) {
+    const r = k.getBoundingClientRect();
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    const d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
+}
+
+// клавиатура спряталась посреди нажатия — гасим всё (иначе ⌫ стирает бесконечно)
+function releaseAll() {
+  for (const s of active.values()) { clearTimeout(s.t); clearInterval(s.r); s.el.classList.remove('down', 'pop'); }
+  active.clear();
+}
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', releaseAll);
+
+function release(e) {
+  const s = active.get(e.pointerId);
+  if (!s) return;
+  active.delete(e.pointerId);
+  clearTimeout(s.t);
+  clearInterval(s.r);
+  if ((s.el.dataset.alt || s.el.dataset.long) && !s.done && e.type === 'pointerup') press(s.k);
+  const el = s.el, dt = performance.now() - s.at;
+  setTimeout(() => el.classList.remove('down', 'pop'), Math.max(0, 90 - dt));
+}
+// касание в отступе страницы (у самого края) тоже ловим
+document.addEventListener('pointerdown', e => {
+  if (!keysEl.contains(e.target) && !panel && !e.target.closest('#top')) {
+    keysEl.dispatchEvent(new PointerEvent('pointerdown', e));
+  }
+});
+window.addEventListener('pointerup', release);
+window.addEventListener('pointercancel', release);
+
+function press(k) {
+  switch (k) {
+    case 'shift': {
+      const now = Date.now();
+      if (shift === 2) shift = 0;
+      else if (now - lastShift < 350) shift = 2;
+      else shift = shift ? 0 : 1;
+      lastShift = now;
+      applyCase();
+      break;
+    }
+    case 'sym': layer = 'sym'; render(); break;
+    case 'sym2': layer = 'sym2'; render(); break;
+    case 'abc': layer = 'abc'; render(); break;
+    case 'lang': lang = lang === 'en' ? 'ru' : 'en'; store('lang', lang); render(); break;
+    case 'space': A.type(' '); break;
+    case 'enter': A.enter(); break;
+    default: typeChar(k);
+  }
+}
+
+function typeChar(c) {
+  if (layer === 'abc' && shift) c = c.toUpperCase();
+  A.type(c);
+  if (shift === 1) { shift = 0; applyCase(); }
+}
+
+// ---------- буфер обмена ----------
+function onClipsChanged() {
+  try { clips = JSON.parse(A.getClips()); } catch (e) { clips = []; }
+  listEl.innerHTML = clips.length
+    ? clips.map((c, i) =>
+        `<div class="card" data-i="${i}" style="animation-delay:${Math.min(i, 10) * 30}ms">
+           <div class="ct">${esc(c)}</div><div class="x" data-del="${i}">${ICON.close}</div>
+         </div>`).join('')
+    : '<div class="empty">Тут появится всё, что ты скопируешь</div>';
+  updateChip();
+}
+
+function updateChip() {
+  const age = A.lastClipAge();
+  const fresh = clips.length && age < 120000 && Date.now() - age > chipDismissedAt + 50;
+  chip.classList.toggle('hidden', !fresh || panel);
+  if (fresh) $('chipText').textContent = clips[0].replace(/\s+/g, ' ');
+}
+
+function togglePanel(on) {
+  panel = on;
+  keysEl.classList.toggle('hidden', on);
+  panelEl.classList.toggle('hidden', !on);
+  clipBtn.classList.toggle('on', on);
+  updateChip();
+}
+
+clipBtn.addEventListener('click', () => { A.haptic(); togglePanel(!panel); });
+chip.addEventListener('click', () => { A.haptic(); A.pasteClip(0); chipDismissedAt = Date.now(); updateChip(); });
+$('clearBtn').addEventListener('click', () => { A.haptic(); A.clearClips(); });
+listEl.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { A.haptic(); A.deleteClip(+del.dataset.del); return; }
+  const card = e.target.closest('.card');
+  if (card) { A.haptic(); A.pasteClip(+card.dataset.i); togglePanel(false); }
+});
+
+// ---------- вызовы из Kotlin ----------
+function setTheme(t) { for (const k in t) document.documentElement.style.setProperty('--' + k, t[k]); }
+function setEnter(kind) {
+  enterKind = kind;
+  const el = keysEl.querySelector('.enter');
+  if (el) el.innerHTML = ENTER[kind] || ENTER.enter;
+}
+function setMode(m) {
+  layer = m === 'sym' ? 'sym' : 'abc';
+  if (panel) togglePanel(false);
+  render();
+}
+function autoCaps(on) {
+  if (shift === 2 || layer !== 'abc') return;
+  shift = on ? 1 : 0;
+  applyCase();
+}
+
+render();
+onClipsChanged();
+</script>
+</body>
+</html>

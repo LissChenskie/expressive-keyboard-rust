@@ -1,0 +1,278 @@
+package com.lev.expressive
+
+import android.annotation.SuppressLint
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
+import android.inputmethodservice.InputMethodService
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import org.json.JSONArray
+import org.json.JSONObject
+
+class KeyboardService : InputMethodService() {
+
+    private var web: WebView? = null
+    private var loaded = false
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var clipboard: ClipboardManager
+    private val clips = mutableListOf<String>()
+    private var lastSeen: String? = null
+    private var lastClipTime = 0L
+    private val prefs by lazy { getSharedPreferences("kb", Context.MODE_PRIVATE) }
+
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { grabClip() }
+
+    override fun onCreate() {
+        super.onCreate()
+        clipboard = getSystemService(ClipboardManager::class.java)
+        loadClips()
+        clipboard.addPrimaryClipChangedListener(clipListener)
+    }
+
+    override fun onDestroy() {
+        clipboard.removePrimaryClipChangedListener(clipListener)
+        super.onDestroy()
+    }
+
+    // ---------- вид клавиатуры: WebView с keyboard.html ----------
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreateInputView(): View {
+        loaded = false
+        val w = WebView(this)
+        w.settings.javaScriptEnabled = true
+        w.settings.domStorageEnabled = true
+        w.setBackgroundColor(Color.TRANSPARENT)
+        w.isVerticalScrollBarEnabled = false
+        w.overScrollMode = View.OVER_SCROLL_NEVER
+        w.addJavascriptInterface(Bridge(), "Android")
+        w.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                loaded = true
+                syncState()
+            }
+        }
+        w.loadUrl("file:///android_asset/keyboard.html")
+        web = w
+
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val height = ((if (landscape) 210 else 292) * resources.displayMetrics.density).toInt()
+        return FrameLayout(this).apply {
+            addView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height))
+        }
+    }
+
+    override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        grabClip()
+        val bg = colors()["bg"]
+        if (bg != null) window.window?.navigationBarColor = Color.parseColor(bg)
+        syncState()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        js("releaseAll()")
+        super.onFinishInputView(finishingInput)
+    }
+
+    private fun js(code: String) {
+        if (loaded) web?.evaluateJavascript(code, null)
+    }
+
+    private fun syncState() {
+        js("setTheme(${JSONObject(colors())})")
+        js("setEnter('${enterKind()}')")
+        js("setMode('${modeOf()}')")
+        js("onClipsChanged()")
+        updateCaps()
+    }
+
+    // ---------- цвета Material You (из обоев) ----------
+
+    private fun c(id: Int) = String.format("#%06X", 0xFFFFFF and getColor(id))
+
+    private fun colors(): Map<String, String> {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        if (Build.VERSION.SDK_INT >= 31) {
+            return if (night) mapOf(
+                "bg" to c(android.R.color.system_neutral1_900),
+                "key" to c(android.R.color.system_neutral2_800),
+                "keyText" to c(android.R.color.system_neutral1_50),
+                "fn" to c(android.R.color.system_accent2_700),
+                "fnText" to c(android.R.color.system_accent2_100),
+                "accent" to c(android.R.color.system_accent1_200),
+                "onAccent" to c(android.R.color.system_accent1_800),
+                "press" to c(android.R.color.system_accent1_700)
+            ) else mapOf(
+                "bg" to c(android.R.color.system_neutral1_50),
+                "key" to c(android.R.color.system_neutral1_10),
+                "keyText" to c(android.R.color.system_neutral1_900),
+                "fn" to c(android.R.color.system_accent2_100),
+                "fnText" to c(android.R.color.system_accent2_900),
+                "accent" to c(android.R.color.system_accent1_600),
+                "onAccent" to c(android.R.color.system_accent1_0),
+                "press" to c(android.R.color.system_accent1_200)
+            )
+        }
+        return if (night) mapOf(
+            "bg" to "#141218", "key" to "#2B2930", "keyText" to "#E6E0E9", "fn" to "#4A4458",
+            "fnText" to "#E8DEF8", "accent" to "#D0BCFF", "onAccent" to "#381E72", "press" to "#4F378B"
+        ) else mapOf(
+            "bg" to "#F3EDF7", "key" to "#FFFBFE", "keyText" to "#1D1B20", "fn" to "#E8DEF8",
+            "fnText" to "#1D192B", "accent" to "#6750A4", "onAccent" to "#FFFFFF", "press" to "#D0BCFF"
+        )
+    }
+
+    // ---------- что за поле ввода ----------
+
+    private fun enterKind(): String {
+        val ei = currentInputEditorInfo ?: return "enter"
+        if ((ei.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) return "enter"
+        return when (ei.imeOptions and EditorInfo.IME_MASK_ACTION) {
+            EditorInfo.IME_ACTION_SEARCH -> "search"
+            EditorInfo.IME_ACTION_SEND -> "send"
+            EditorInfo.IME_ACTION_GO -> "go"
+            EditorInfo.IME_ACTION_NEXT -> "next"
+            EditorInfo.IME_ACTION_DONE -> "done"
+            else -> "enter"
+        }
+    }
+
+    private fun modeOf(): String {
+        val cls = (currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_MASK_CLASS
+        return when (cls) {
+            InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> "sym"
+            else -> "abc"
+        }
+    }
+
+    private fun updateCaps() {
+        val ic = currentInputConnection
+        val ei = currentInputEditorInfo
+        val caps = ic != null && ei != null && ei.inputType != 0 &&
+            ic.getCursorCapsMode(ei.inputType) != 0
+        js("autoCaps($caps)")
+    }
+
+    // ---------- буфер обмена ----------
+
+    private fun grabClip() {
+        val clip = try { clipboard.primaryClip } catch (e: Exception) { null } ?: return
+        if (clip.itemCount == 0) return
+        // пароли и прочее "секретное" не сохраняем
+        if (clip.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
+        val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return
+        if (text.isBlank() || text == lastSeen) return
+        lastSeen = text
+        lastClipTime = System.currentTimeMillis()
+        synchronized(clips) {
+            clips.remove(text)
+            clips.add(0, text)
+            while (clips.size > 30) clips.removeAt(clips.size - 1)
+        }
+        saveClips()
+        js("onClipsChanged()")
+    }
+
+    private fun saveClips() {
+        val s = synchronized(clips) { JSONArray(clips).toString() }
+        prefs.edit().putString("clips", s).putString("last", lastSeen).apply()
+    }
+
+    private fun loadClips() {
+        val a = JSONArray(prefs.getString("clips", "[]"))
+        for (i in 0 until a.length()) clips.add(a.getString(i))
+        lastSeen = prefs.getString("last", null)
+    }
+
+    // ---------- мост: эти функции вызывает JavaScript ----------
+
+    inner class Bridge {
+        @JavascriptInterface
+        fun type(text: String) {
+            main.post {
+                currentInputConnection?.commitText(text, 1)
+                updateCaps()
+            }
+        }
+
+        @JavascriptInterface
+        fun backspace() {
+            main.post {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                main.postDelayed({ updateCaps() }, 60)
+            }
+        }
+
+        @JavascriptInterface
+        fun enter() {
+            main.post {
+                val ic = currentInputConnection ?: return@post
+                val ei = currentInputEditorInfo
+                val action = ei.imeOptions and EditorInfo.IME_MASK_ACTION
+                val noEnter = (ei.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
+                if (!noEnter && action != EditorInfo.IME_ACTION_NONE &&
+                    action != EditorInfo.IME_ACTION_UNSPECIFIED
+                ) {
+                    ic.performEditorAction(action)
+                } else {
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+                }
+                main.postDelayed({ updateCaps() }, 60)
+            }
+        }
+
+        @JavascriptInterface
+        fun haptic() {
+            main.post { web?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
+        }
+
+        @JavascriptInterface
+        fun switchIme() {
+            main.post { getSystemService(InputMethodManager::class.java).showInputMethodPicker() }
+        }
+
+        @JavascriptInterface
+        fun getClips(): String = synchronized(clips) { JSONArray(clips).toString() }
+
+        @JavascriptInterface
+        fun lastClipAge(): Long = System.currentTimeMillis() - lastClipTime
+
+        @JavascriptInterface
+        fun pasteClip(i: Int) {
+            main.post {
+                val t = synchronized(clips) { clips.getOrNull(i) } ?: return@post
+                currentInputConnection?.commitText(t, 1)
+                updateCaps()
+            }
+        }
+
+        @JavascriptInterface
+        fun deleteClip(i: Int) {
+            synchronized(clips) { if (i in clips.indices) clips.removeAt(i) }
+            saveClips()
+            main.post { js("onClipsChanged()") }
+        }
+
+        @JavascriptInterface
+        fun clearClips() {
+            synchronized(clips) { clips.clear() }
+            saveClips()
+            main.post { js("onClipsChanged()") }
+        }
+    }
+}
