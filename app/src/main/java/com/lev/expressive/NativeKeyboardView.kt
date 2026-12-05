@@ -2,9 +2,11 @@ package com.lev.expressive
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.HapticFeedbackConstants
@@ -258,22 +260,62 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun color(name: String): Int {
-        val dark = (resources.configuration.uiMode and 0x30) == 0x20
+        val dark = when (keyboardSettings.mode) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and 0x30) == 0x20
+        }
+        if (keyboardSettings.color == "you" && Build.VERSION.SDK_INT >= 31) {
+            val resourceName = when (name) {
+                "bg" -> if (dark) "system_neutral1_900" else "system_neutral1_50"
+                "key" -> if (dark) "system_neutral2_800" else "system_neutral1_10"
+                "text" -> if (dark) "system_neutral1_50" else "system_neutral1_900"
+                "function" -> if (dark) "system_accent2_700" else "system_accent2_100"
+                "functionText" -> if (dark) "system_accent2_100" else "system_accent2_900"
+                "accent" -> if (dark) "system_accent1_200" else "system_accent1_600"
+                "accentText" -> if (dark) "system_accent1_800" else "system_accent1_0"
+                "pressed" -> if (dark) "system_accent1_700" else "system_accent1_200"
+                else -> ""
+            }
+            val id = if (resourceName.isNotEmpty()) resources.getIdentifier(resourceName, "color", "android") else 0
+            if (id != 0) return runCatching { context.getColor(id) }.getOrDefault(Color.MAGENTA)
+        }
+        val hue = when (keyboardSettings.color) {
+            "pink" -> 330f
+            "red" -> 5f
+            "orange" -> 28f
+            "green" -> 145f
+            "teal" -> 180f
+            "blue" -> 215f
+            "mono" -> 240f
+            else -> 265f
+        }
+        val saturation = if (keyboardSettings.color == "mono") 0f else 0.72f
+        fun hsv(s: Float, v: Float): Int = Color.HSVToColor(floatArrayOf(hue, s * saturation, v))
         return when (name) {
-            "bg" -> if (dark) 0xFF141218.toInt() else 0xFFF3EDF7.toInt()
-            "key" -> if (dark) 0xFF2B2930.toInt() else 0xFFFFFBFE.toInt()
-            "text" -> if (dark) 0xFFE6E0E9.toInt() else 0xFF1D1B20.toInt()
-            "function" -> if (dark) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt()
-            "functionText" -> if (dark) 0xFFE8DEF8.toInt() else 0xFF1D192B.toInt()
-            "accent" -> if (dark) 0xFFD0BCFF.toInt() else 0xFF6750A4.toInt()
-            "accentText" -> if (dark) 0xFF381E72.toInt() else 0xFFFFFFFF.toInt()
-            "pressed" -> if (dark) 0xFF4F378B.toInt() else 0xFFD0BCFF.toInt()
-            else -> 0xFFFFFFFF.toInt()
+            "bg" -> if (dark) hsv(0.30f, 0.11f) else hsv(0.08f, 0.96f)
+            "key" -> if (dark) hsv(0.22f, 0.21f) else hsv(0.04f, 1.0f)
+            "text" -> if (dark) Color.rgb(230, 224, 233) else Color.rgb(29, 27, 32)
+            "function" -> if (dark) hsv(0.30f, 0.32f) else hsv(0.14f, 0.88f)
+            "functionText" -> if (dark) hsv(0.14f, 0.92f) else hsv(0.35f, 0.23f)
+            "accent" -> if (dark) hsv(0.46f, 0.96f) else hsv(0.62f, 0.58f)
+            "accentText" -> if (dark) hsv(0.50f, 0.19f) else Color.WHITE
+            "pressed" -> if (dark) hsv(0.38f, 0.52f) else hsv(0.22f, 0.85f)
+            else -> Color.WHITE
         }
     }
 
+    private fun nativeTypeface(): Typeface = when (keyboardSettings.font) {
+        "nunito" -> Typeface.create("sans-serif-rounded", Typeface.NORMAL)
+        "comfortaa" -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+        "unbounded" -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        "mono" -> Typeface.create("monospace", Typeface.NORMAL)
+        "caveat" -> Typeface.create("cursive", Typeface.NORMAL)
+        else -> Typeface.create("sans-serif", Typeface.NORMAL)
+    }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        paint.typeface = nativeTypeface()
         canvas.drawColor(color("bg"))
         val pad = 5f * density
         val topHeight = 40f * density
@@ -692,7 +734,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             canvas.drawText("Недавно использованные эмодзи появятся здесь", (left + right) / 2f, (gridTop + bottom) / 2f, paint)
             paint.alpha = 255
         }
-        paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        paint.typeface = nativeTypeface()
         panelHits = localHits
     }
     private fun keyFontSize(key: KeySpec): Float = when (key.type) {
@@ -743,10 +785,16 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun drawKey(canvas: Canvas, rect: RectF, label: String, fill: Int, textColor: Int, textSize: Float, pressed: Boolean) {
-        val r = if (label.length > 10) 10f * density else radius
+        val r = when (keyboardSettings.style) {
+            "matte" -> 7f * density
+            "glass" -> 14f * density
+            else -> if (label.length > 10) 10f * density else radius
+        }
         paint.color = if (pressed) color("pressed") else fill
         paint.style = Paint.Style.FILL
+        paint.alpha = if (keyboardSettings.style == "glass") 220 else 255
         canvas.drawRoundRect(rect, r, r, paint)
+        paint.alpha = 255
         paint.color = textColor
         paint.textSize = textSize * density
         paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
