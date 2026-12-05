@@ -44,7 +44,7 @@ world 90"#,
         let words = vec!["hell".to_owned(), "hello".to_owned(), "help".to_owned()];
         let ranks = words.iter().enumerate().map(|(i, w)| (w.clone(), i)).collect();
         let result = compute_word_suggestions("hell", "en", &words, &ranks);
-        assert_eq!(result.list, vec!["hell", "hello"]);
+        assert_eq!(result.list, vec!["hell".to_owned(), "hello".to_owned()]);
         assert_eq!(result.fix, None);
     }
 
@@ -66,6 +66,30 @@ world 90"#,
     }
 
     #[test]
+    fn original_autocorrect_recognizes_transposed_letters() {
+        let words = vec!["hello".to_owned()];
+        let ranks = words.iter().enumerate().map(|(i, w)| (w.clone(), i)).collect();
+        let result = compute_word_suggestions("hlelo", "en", &words, &ranks);
+        assert_eq!(result.fix.as_deref(), Some("hello"));
+    }
+
+    #[test]
+    fn original_autocorrect_recognizes_an_extra_letter() {
+        let words = vec!["hello".to_owned()];
+        let ranks = words.iter().enumerate().map(|(i, w)| (w.clone(), i)).collect();
+        let result = compute_word_suggestions("helllo", "en", &words, &ranks);
+        assert_eq!(result.fix.as_deref(), Some("hello"));
+    }
+
+    #[test]
+    fn original_autocorrect_preserves_initial_capitalization() {
+        let words = vec!["hello".to_owned()];
+        let ranks = words.iter().enumerate().map(|(i, w)| (w.clone(), i)).collect();
+        let result = compute_word_suggestions("Helo", "en", &words, &ranks);
+        assert_eq!(result.fix.as_deref(), Some("Hello"));
+    }
+
+    #[test]
     fn original_english_shortcut_and_case_rules_are_preserved() {
         let words = vec!["hello".to_owned()];
         let ranks = words.iter().enumerate().map(|(i, w)| (w.clone(), i)).collect();
@@ -78,7 +102,7 @@ world 90"#,
     fn english_short_forms_are_preloaded_as_safe_completions() {
         let (words, ranks) = build_autocomplete_index("", "en");
         let result = compute_word_suggestions("don", "en", &words, &ranks);
-        assert_eq!(result.list, vec!["don", "don't"]);
+        assert_eq!(result.list, vec!["don".to_owned(), "don't".to_owned()]);
         let contraction = compute_word_suggestions("don't", "en", &words, &ranks);
         assert_eq!(contraction.fix, None);
     }
@@ -87,7 +111,7 @@ world 90"#,
     fn common_russian_slang_is_not_autocorrected() {
         let result = compute_word_suggestions("щас", "ru", &[], &HashMap::new());
         assert_eq!(result.fix, None);
-        assert_eq!(result.list, vec!["щас"]);
+        assert_eq!(result.list, vec!["щас".to_owned()]);
     }
 }
 
