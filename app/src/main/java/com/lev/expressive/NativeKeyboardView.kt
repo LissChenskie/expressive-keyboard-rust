@@ -192,35 +192,31 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun drawKeyboardRow(canvas: Canvas, row: Int, y: Float, rowHeight: Float, out: MutableList<Hit>) {
+        val specs = rowSpecs(row)
         val pad = 5f * density
         val fullWidth = width - pad * 2f
-        val specs = when {
-            layer == 0 -> letterRow(row)
-            else -> symbolRow(row)
-        }
         val totalGap = gap * (specs.size - 1).coerceAtLeast(0)
         val totalWeight = specs.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1f)
         var x = pad
         specs.forEach { key ->
-            val w = if (key.type == KeySpec.Type.SPACER) fullWidth * key.weight / totalWeight
-                    else (fullWidth - totalGap) * key.weight / totalWeight
+            val w = (fullWidth - totalGap) * key.weight / totalWeight
             val rect = RectF(x, y, x + w, y + rowHeight)
             if (key.type != KeySpec.Type.SPACER) {
-                val fill = when {
-                    key.type == KeySpec.Type.ACCENT -> color("accent")
-                    key.type == KeySpec.Type.FUNCTION || key.type == KeySpec.Type.SPACE -> color("function")
-                    else -> color("key")
+                val fill = when (key.type) {
+                    KeySpec.Type.ACCENT -> color("accent")
+                    KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("function")
+                    KeySpec.Type.NORMAL -> color("key")
+                    KeySpec.Type.SPACER -> color("bg")
                 }
-                val text = when {
-                    key.type == KeySpec.Type.ACCENT -> color("accentText")
-                    key.type == KeySpec.Type.FUNCTION || key.type == KeySpec.Type.SPACE -> color("functionText")
+                val textColor = when (key.type) {
+                    KeySpec.Type.ACCENT -> color("accentText")
+                    KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("functionText")
                     else -> color("text")
                 }
-                val display = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
-                val isPressed = key.id == downId && downKind == "key"
-                drawKey(canvas, rect, display, fill, text, keyFontSize(key), isPressed)
-                if (key.secondary != null && !shifted && row == 0) {
-                    paint.color = text
+                val label = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
+                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId)
+                if (key.secondary != null && row == 0) {
+                    paint.color = textColor
                     paint.alpha = 145
                     paint.textSize = 10f * density
                     canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
@@ -231,13 +227,6 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             x += w + gap
         }
     }
-
-    private fun keyFontSize(key: KeySpec): Float = when (key.type) {
-        KeySpec.Type.SPACE -> 11f
-        KeySpec.Type.FUNCTION -> 14f
-        else -> 22f
-    }
-
     private fun letterRow(row: Int): List<KeySpec> {
         val rows = when (languageCode) {
             "ru" -> listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
@@ -378,7 +367,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         } else if (id.startsWith("letter:")) {
             val ch = id.removePrefix("letter:")
             val alt = if (languageCode == "ru") when (ch) { "е" -> "ё"; "ь" -> "ъ"; else -> null } else null
-            val index = "qwertyuiopйцукенгшщзхї".indexOf(ch.first())
+            val index = letterRow(0).indexOfFirst { it.id == id }
             popupOptions = if (alt != null) listOf(ch, alt) else if (index in 0..9) listOf(ch, (if (index == 9) "0" else (index + 1).toString())) else emptyList()
             popupSide = if (popupOptions.isNotEmpty()) "letter" else null
         }
@@ -500,8 +489,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             id.startsWith("punct:") -> listener?.onText(if (id.endsWith("left")) punctuationLeft else punctuationRight)
             id.startsWith("layer:") -> setLayer(id.substringAfter(":").toIntOrNull() ?: 0)
             id == "shift" -> {
-                val newLocked = !shifted || capsLocked.not() && shifted
-                setShiftState(!shifted || !capsLocked, newLocked && shifted)
+                when {
+                    !shifted -> setShiftState(true, false)
+                    !capsLocked -> setShiftState(true, true)
+                    else -> setShiftState(false, false)
+                }
             }
             id == "bksp" -> Unit
             id == "space" -> listener?.onSpace()
