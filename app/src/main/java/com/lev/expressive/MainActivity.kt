@@ -27,7 +27,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad * 3, pad, pad)
         }
-        root.addView(label("Expressive Keyboard", 30f))
+        root.addView(label("PRIMM", 30f))
         root.addView(label("1. Включи клавиатуру\n2. Выбери её\n3. Попробуй в поле ниже", 17f))
         root.addView(Button(this).apply {
             text = "1. Включить"
