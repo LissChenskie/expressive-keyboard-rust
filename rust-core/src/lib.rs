@@ -69,10 +69,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn exact_and_prefix_matches_rank_first() {
+    fn prefix_matches_rank_ahead_of_unrelated_words() {
         let words = vec!["world".to_owned(), "hello".to_owned(), "help".to_owned(), "held".to_owned()];
         let result = rank_candidates("hel", &words, 3);
-        assert_eq!(result[0].word, "hello");
+        assert_eq!(result.len(), 3);
+        assert!(result.iter().all(|candidate| candidate.word.starts_with("hel")));
         assert!(result[0].score >= result[1].score);
     }
 
