@@ -88,3 +88,13 @@ Remove WebView from the shipped application. The final APK must not contain or l
 - [ ] Password/sensitive fields disable predictions and translator behavior as before.
 - [ ] Enter/search/send/go/next/done actions work.
 - [ ] ARM64 and ARMv7 APKs build successfully.
+
+## Current branch progress
+
+- Added a Canvas-backed native Android keyboard view with letter/symbol layers, shift, key preview/press states, backspace repeat, Enter, spacebar cursor movement, and horizontal language switching.
+- Connected typed input, Backspace, Space autocorrection, Enter actions, and word suggestions to the Android IME service and existing Rust autocomplete core.
+- Added native preview enable/restore controls in the launcher screen. The preview is opt-in and the old WebView keyboard remains the default.
+- Moved authoritative letter-row definitions and directional enabled-language cycling behind Rust JNI functions. Kotlin keeps a conservative fallback if the native library is unavailable.
+- The native preview toolbar currently shows temporary notices for clipboard, emoji, translation, and settings. Those panels are not yet migrated; do not treat preview mode as feature parity.
+
+Next: migrate panels and persisted settings, then port T9 and full autocorrection state, add behavior tests, and only then switch the production IME away from WebView.
