@@ -934,7 +934,7 @@ function onSuggestionsResult(requestId, language, raw) {
     return;
   }
   // Rust sends the same best correction used by the Space-key autocorrect path.
-  const bestFix = payload && !Array.isArray(payload) ? payload.fix : null;
+  const bestFix = cfg.autocorrect && payload && !Array.isArray(payload) ? payload.fix : null;
   suggestBar.innerHTML = words.slice(0, 3).map(word =>
     `<div class="suggestion ${word === bestFix ? 'fix' : ''}" data-word="${esc(word)}">${esc(word)}</div>`
   ).join('');
@@ -1207,7 +1207,7 @@ setPanel.addEventListener('click', e => {
   if (language) { A.haptic(); toggleLanguage(language.dataset.language); return; }
   if (punctuation) { A.haptic(); setPunctuation(punctuation.dataset.punctSet, punctuation.dataset.punctValue); return; }
   if (suggestions) { A.haptic(); cfg.suggestions = !cfg.suggestions; saveCfg(); refreshSuggestions(); return; }
-  if (autocorrect) { A.haptic(); cfg.autocorrect = !cfg.autocorrect; saveCfg(); return; }
+  if (autocorrect) { A.haptic(); cfg.autocorrect = !cfg.autocorrect; saveCfg(); refreshSuggestions(); return; }
   if (t9) {
     A.haptic();
     cfg.t9Mode = !cfg.t9Mode;
