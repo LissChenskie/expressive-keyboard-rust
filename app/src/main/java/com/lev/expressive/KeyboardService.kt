@@ -253,6 +253,19 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun syncState() {
+        nativeKeyboard?.let { view ->
+            view.enterLabel = when (enterKind()) {
+                "search" -> "⌕"
+                "send" -> "➤"
+                "go", "next" -> "→"
+                "done" -> "✓"
+                else -> "↵"
+            }
+            ensureDictionaryLoaded(view.languageCode)
+            refreshNativeSuggestions()
+            updateCaps()
+            return
+        }
         val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val theme = JSONObject()
@@ -350,7 +363,46 @@ class KeyboardService : InputMethodService() {
         val ei = currentInputEditorInfo
         val caps = ic != null && ei != null && ei.inputType != 0 &&
             ic.getCursorCapsMode(ei.inputType) != 0
+        nativeKeyboard?.setShiftState(caps)
         js("autoCaps($caps)")
+    }
+
+    private fun refreshNativeSuggestions() {
+        val view = nativeKeyboard ?: return
+        if (isSensitiveField()) {
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            return
+        }
+        val language = view.languageCode
+        if (loadedDictionaryLanguage != language) {
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            ensureDictionaryLoaded(language)
+            return
+        }
+        val word = currentWordBeforeCursor()?.first.orEmpty()
+        if (word.isBlank()) {
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            return
+        }
+        suggestionExecutor.execute {
+            val result = try {
+                val items = JSONObject(RustCore.suggestions(word, language)).optJSONArray("list")
+                if (items == null) emptyList() else (0 until items.length())
+                    .map { items.optString(it) }
+                    .filter { it.isNotBlank() }
+            } catch (_: Exception) {
+                emptyList()
+            }
+            main.post {
+                if (nativeKeyboard === view && view.languageCode == language && !isSensitiveField()) {
+                    view.suggestions = result
+                    view.showSuggestions = result.isNotEmpty()
+                }
+            }
+        }
     }
 
     // ---------- буфер обмена ----------
