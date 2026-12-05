@@ -79,7 +79,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_t9AppendDigitNative(
 /// Remove the last digit from the T9 sequence and return the updated sequence.
 #[no_mangle]
 pub extern "system" fn Java_com_lev_expressive_RustCore_t9BackspaceNative(
-    env: JNIEnv,
+    mut env: JNIEnv,
     _this: JObject,
 ) -> jstring {
     let result = {
@@ -97,7 +97,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_t9BackspaceNative(
 /// Clear and return the T9 sequence.
 #[no_mangle]
 pub extern "system" fn Java_com_lev_expressive_RustCore_t9ResetNative(
-    env: JNIEnv,
+    mut env: JNIEnv,
     _this: JObject,
 ) -> jstring {
     let result = {
@@ -115,7 +115,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_t9ResetNative(
 /// Read the current T9 sequence.
 #[no_mangle]
 pub extern "system" fn Java_com_lev_expressive_RustCore_t9CurrentSequenceNative(
-    env: JNIEnv,
+    mut env: JNIEnv,
     _this: JObject,
 ) -> jstring {
     let result = {
