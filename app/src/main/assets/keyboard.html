@@ -484,7 +484,7 @@ function render() {
       [t9Key(4, labels[3]), t9Key(5, labels[4]), t9Key(6, labels[5])],
       [t9Key(7, labels[6]), t9Key(8, labels[7]), t9Key(9, labels[8])],
       [key('sym', '*', 'fn t9-action'),
-       key('space', `<b>0</b><span>${esc(languageLabel)} ↔</span>`, 'space t9-zero'),
+       key('space', `<b>0</b><span>${esc(languageLabel)}</span>`, 'space t9-zero'),
        key('bksp', ICON.bksp, 'fn t9-action'),
        key('enter', ENTER[enterKind] || ENTER.enter, 'enter t9-action')]
     ];
@@ -509,7 +509,7 @@ function render() {
     }
     if (i === 1 && pad) h += '<div class="half"></div>';
     [...r].forEach((c, col) => {
-      const alt = ALT[c];
+      const alt = lang === 'ru' ? ALT[c] : null;
       const num = i === 0 && col < 10 ? String(col + 1) : '';
       const marks = (num ? `<i class="num-mark">${num}</i>` : '')
         + (alt ? `<i class="alt-mark">${esc(alt)}</i>` : '');
@@ -524,7 +524,7 @@ function render() {
   h += '<div class="row">'
      + key(layer === 'abc' ? 'sym' : 'abc', layer === 'abc' ? '?123' : abcLabel, 'fn w15')
      + key('punct-left', esc(punctLeft), 'ch punct', 'data-punct="left"')
-     + key('space', `<span>${esc(languageLabel)} ↔</span>`, 'space')
+     + key('space', `<span>${esc(languageLabel)}</span>`, 'space')
      + key('punct-right', esc(punctRight), 'ch punct', 'data-punct="right"')
      + key('enter', ENTER[enterKind] || ENTER.enter, 'enter w15')
      + '</div>';
