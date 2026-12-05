@@ -10,6 +10,8 @@
 @font-face{font-family:"Comfortaa";font-weight:500;font-display:block;src:url(fonts/comfortaa-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Unbounded";font-weight:500;font-display:block;src:url(fonts/unbounded-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Unbounded";font-weight:500;font-display:block;src:url(fonts/unbounded-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+/* в Unbounded у "j" слишком короткий хвост — путается с "i"; берём j из Nunito */
+@font-face{font-family:"Unbounded";font-weight:500;font-display:block;src:url(fonts/nunito-latin-500-normal.woff2) format("woff2");unicode-range:U+006A}
 @font-face{font-family:"JetBrains Mono";font-weight:500;font-display:block;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"JetBrains Mono";font-weight:500;font-display:block;src:url(fonts/jetbrains-mono-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Caveat";font-weight:500;font-display:block;src:url(fonts/caveat-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -149,6 +151,7 @@ svg{width:22px;height:22px;display:block}
 .fc:active{transform:scale(.94)}
 .fc b{font-size:22px;font-weight:500;line-height:1.1}
 .fc span{font-size:11px;opacity:.7;font-family:system-ui,sans-serif}
+.uj [data-k="j"]{-webkit-text-stroke:.9px currentColor}
 .fc.sel{background:var(--accent);color:var(--onAccent);border-radius:30px}
 
 @keyframes pop{from{transform:scale(.7);opacity:0}}
@@ -568,6 +571,7 @@ function applyTheme() {
   const root = document.documentElement.style;
   for (const k in t) root.setProperty('--' + k, t[k]);
   root.setProperty('--font', (FONTS.find(f => f.id === cfg.font) || FONTS[0]).css);
+  document.body.classList.toggle('uj', cfg.font === 'unbounded');
   if (A.setNavColor) A.setNavColor(toHex(t.bg));
 }
 function saveCfg() { store('cfg', JSON.stringify(cfg)); applyTheme(); renderSettings(); }
