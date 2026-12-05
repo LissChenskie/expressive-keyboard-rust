@@ -934,8 +934,9 @@ function onSuggestionsResult(requestId, language, raw) {
     return;
   }
   // Rust sends the same best correction used by the Space-key autocorrect path.
+  const bestFix = payload && !Array.isArray(payload) ? payload.fix : null;
   suggestBar.innerHTML = words.slice(0, 3).map(word =>
-    `<div class="suggestion" data-word="${esc(word)}">${esc(word)}</div>`
+    `<div class="suggestion ${word === bestFix ? 'fix' : ''}" data-word="${esc(word)}">${esc(word)}</div>`
   ).join('');
   suggestBar.classList.remove('hidden');
 }
