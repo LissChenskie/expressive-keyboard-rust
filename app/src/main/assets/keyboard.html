@@ -830,7 +830,7 @@ function release(e) {
     if (state.picker) {
       if (state.selectedOption) {
         A.haptic();
-        A.type(state.selectedOption);
+        OUT.type(state.selectedOption);
         scheduleSuggestions();
       }
       closePunctPicker();
@@ -1085,6 +1085,8 @@ function onDictionaryReady(language) {
 }
 function setPrivacyMode(on) {
   privacyMode = !!on;
+  trBtn.classList.toggle('hidden', privacyMode);
+  if (privacyMode && tr.on) openTr(false);
   if (privacyMode) {
     t9Sequence = '';
     t9Candidates = [];
@@ -1100,6 +1102,7 @@ function setPrivacyMode(on) {
 // ---------- переводчик (текст вводится на клавиатуре и вставляется в приложение) ----------
 function openTr(on) {
   on = !!on;
+  if (on && privacyMode) return;
   if (tr.on === on) return;
   tr.on = on;
   clearTimeout(tr.timer);
@@ -1391,7 +1394,13 @@ emoBar.addEventListener('pointerdown', e => {
   eb.t = setTimeout(() => { eb.r = setInterval(() => A.backspace(), 50); }, 420);
 });
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, stopEmoBksp));
-chip.addEventListener('click', () => { A.haptic(); A.pasteClip(0); chipDismissedAt = Date.now(); updateChip(); });
+chip.addEventListener('click', () => {
+  A.haptic();
+  if (tr.on) OUT.type(clips[0] || '');
+  else A.pasteClip(0);
+  chipDismissedAt = Date.now();
+  updateChip();
+});
 $('clearBtn').addEventListener('click', () => { A.haptic(); A.clearClips(); });
 listEl.addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
