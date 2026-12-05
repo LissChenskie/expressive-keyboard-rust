@@ -35,6 +35,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         fun onClipboardClear()
         fun onEmojiSelected(emoji: String)
         fun onEmojiBackspace()
+        fun onTranslatorTextChanged(text: String, from: String, to: String)
+        fun onTranslatorLanguagesChanged(from: String, to: String)
+        fun onTranslationInsert(text: String)
+        fun onTranslatorVisibilityChanged(visible: Boolean)
     }
 
     private data class KeySpec(
@@ -67,6 +71,16 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         set(value) { field = value; invalidate() }
     var recentEmojis: List<String> = emptyList()
         set(value) { field = value.take(30); invalidate() }
+    var translatorFrom: String = "en"
+        private set
+    var translatorTo: String = "ru"
+        private set
+    var translatorText: String = ""
+        private set
+    var translatedText: String = ""
+        private set
+    var translatorStatus: String = "ready"
+        private set
     var enterLabel: String = "↵"
         set(value) { field = value; invalidate() }
     var punctuationLeft: String = ","
@@ -79,6 +93,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private var panelHits: List<Hit> = emptyList()
     private var panelScroll = 0f
     private var selectedEmojiCategory = "recent"
+    private val translatorPanelHeight = 104f * density
     private var panelDownScroll = 0f
     private var panelMoved = false
     private var downId: String? = null
@@ -151,6 +166,67 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun toggleTranslatorPanel() {
+        val visible = panel != "translator"
+        panel = if (visible) "translator" else "keyboard"
+        if (visible) {
+            translatorFrom = languageCode
+            if (translatorTo == translatorFrom) translatorTo = otherLanguage(translatorFrom)
+        }
+        listener?.onTranslatorVisibilityChanged(visible)
+        invalidate()
+    }
+
+    fun setTranslationResult(output: String, status: String) {
+        translatedText = output
+        translatorStatus = status
+        invalidate()
+    }
+
+    private fun otherLanguage(code: String): String = when (code) {
+        "uk" -> "ru"
+        "ru" -> "en"
+        else -> "ru"
+    }
+
+    private fun notifyTranslatorChanged() {
+        translatedText = ""
+        translatorStatus = if (translatorText.isBlank()) "ready" else "translate"
+        listener?.onTranslatorTextChanged(translatorText, translatorFrom, translatorTo)
+        invalidate()
+    }
+
+    private fun notifyTranslatorLanguagesChanged() {
+        translatedText = ""
+        translatorStatus = if (translatorText.isBlank()) "ready" else "translate"
+        listener?.onTranslatorLanguagesChanged(translatorFrom, translatorTo)
+        invalidate()
+    }
+
+    private fun inputText(text: String) {
+        if (panel == "translator") {
+            translatorText += text
+            notifyTranslatorChanged()
+        } else listener?.onText(text)
+    }
+
+    private fun inputSpace() {
+        if (panel == "translator") {
+            translatorText += " "
+            notifyTranslatorChanged()
+        } else listener?.onSpace()
+    }
+
+    private fun inputBackspace() {
+        if (panel == "translator") {
+            if (translatorText.isNotEmpty()) {
+                val end = translatorText.offsetByCodePoints(translatorText.length, -1)
+                translatorText = translatorText.substring(0, end)
+                notifyTranslatorChanged()
+            }
+        } else listener?.onBackspace()
+    }
+
     fun setLanguage(value: String) {
         if (value in listOf("en", "ru", "uk")) {
             languageCode = value
@@ -190,11 +266,16 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             return
         }
         panelHits = emptyList()
+        var keyboardTop = rowsTop
+        if (panel == "translator") {
+            drawTranslatorPanel(canvas, pad, rowsTop, width - pad, bottom)
+            keyboardTop += translatorPanelHeight + 5f * density
+        }
         val rowGap = 7f * density
-        val rowHeight = max(1f, (bottom - rowsTop - rowGap * 3f) / 4f)
+        val rowHeight = max(1f, (bottom - keyboardTop - rowGap * 3f) / 4f)
         val generated = mutableListOf<Hit>()
         for (row in 0..3) {
-            val y = rowsTop + row * (rowHeight + rowGap)
+            val y = keyboardTop + row * (rowHeight + rowGap)
             drawKeyboardRow(canvas, row, y, rowHeight, generated)
         }
         hits = generated
@@ -341,6 +422,64 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             paint.alpha = 255
         }
         paint.textAlign = Paint.Align.CENTER
+        panelHits = localHits
+    }
+    private fun drawTranslatorPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val localHits = mutableListOf<Hit>()
+        val chipTop = top + 1f * density
+        val chipHeight = 29f * density
+        val gapSize = 6f * density
+        val chipWidth = (right - left - gapSize * 2f) / 3f
+        val chips = listOf(Triple("translator:from", translatorFrom.uppercase(), 0), Triple("translator:swap", "⇄", 1), Triple("translator:to", translatorTo.uppercase(), 2))
+        chips.forEach { chip ->
+            val x = left + chip.third * (chipWidth + gapSize)
+            val rect = RectF(x, chipTop, x + chipWidth, chipTop + chipHeight)
+            paint.color = if (chip.third == 1) color("accent") else color("function")
+            canvas.drawRoundRect(rect, 14f * density, 14f * density, paint)
+            paint.color = if (chip.third == 1) color("accentText") else color("functionText")
+            paint.textSize = 13f * density
+            paint.textAlign = Paint.Align.CENTER
+            val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+            canvas.drawText(chip.second, rect.centerX(), baseline, paint)
+            localHits.add(Hit(chip.first, rect, "panel"))
+        }
+        val fieldTop = chipTop + chipHeight + 6f * density
+        val fieldRect = RectF(left, fieldTop, right, fieldTop + 29f * density)
+        paint.color = color("key")
+        canvas.drawRoundRect(fieldRect, 10f * density, 10f * density, paint)
+        paint.color = color("text")
+        paint.textAlign = Paint.Align.LEFT
+        paint.textSize = 12f * density
+        val sourceLabel = if (translatorText.isBlank()) "Введите текст для перевода…" else translatorText
+        val displaySource = if (sourceLabel.length > 58) sourceLabel.takeLast(55).let { "…$it" } else sourceLabel
+        val fieldBaseline = fieldRect.centerY() - (paint.ascent() + paint.descent()) / 2f
+        canvas.drawText(displaySource, fieldRect.left + 9f * density, fieldBaseline, paint)
+        val outputTop = fieldRect.bottom + 5f * density
+        paint.color = color("text")
+        paint.textSize = 11f * density
+        val output = when (translatorStatus) {
+            "load" -> "Загрузка языковой модели…"
+            "translate" -> if (translatedText.isBlank()) "Перевод…" else translatedText
+            "offline" -> "Модель недоступна офлайн"
+            "error" -> "Не удалось перевести"
+            else -> if (translatedText.isBlank()) "Перевод появится здесь" else translatedText
+        }
+        val maxOutputChars = max(12, ((right - left - 12f * density) / (6.2f * density)).toInt())
+        output.chunked(maxOutputChars).take(2).forEachIndexed { index, line ->
+            canvas.drawText(line, left + 4f * density, outputTop + (index + 1) * 13f * density, paint)
+        }
+        if (translatedText.isNotBlank()) {
+            val insertRect = RectF(right - 73f * density, outputTop + 16f * density, right, outputTop + 38f * density)
+            paint.color = color("accent")
+            canvas.drawRoundRect(insertRect, 11f * density, 11f * density, paint)
+            paint.color = color("accentText")
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = 11f * density
+            val insertBaseline = insertRect.centerY() - (paint.ascent() + paint.descent()) / 2f
+            canvas.drawText("Вставить", insertRect.centerX(), insertBaseline, paint)
+            localHits.add(Hit("translator:insert", insertRect, "panel"))
+        }
+        localHits.add(Hit("translator:clear", fieldRect, "panel"))
         panelHits = localHits
     }
     private fun drawEmojiPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
