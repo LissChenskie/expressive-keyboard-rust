@@ -55,8 +55,10 @@ internal object RustCore {
     fun nextLanguage(current: String, enabled: List<String>, direction: Int): String {
         if (!loaded) {
             val ordered = listOf("uk", "ru", "en").filter { it in enabled }.ifEmpty { listOf(current) }
+            if (direction == 0) return current
             val index = ordered.indexOf(current).coerceAtLeast(0)
-            return ordered[(index + if (direction < 0) -1 else 1 + ordered.size) % ordered.size]
+            val step = if (direction < 0) -1 else 1
+            return ordered[(index + step + ordered.size) % ordered.size]
         }
         return runCatching { nextLanguageNative(current, JSONArray(enabled).toString(), direction) }
             .getOrDefault(current)
