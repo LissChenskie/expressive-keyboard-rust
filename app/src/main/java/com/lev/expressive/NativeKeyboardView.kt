@@ -183,6 +183,14 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun setTranslatorLanguages(from: String, to: String) {
+        if (from in listOf("en", "ru", "uk") && to in listOf("en", "ru", "uk") && from != to) {
+            translatorFrom = from
+            translatorTo = to
+            invalidate()
+        }
+    }
+
     private fun otherLanguage(code: String): String = when (code) {
         "uk" -> "ru"
         "ru" -> "en"
