@@ -47,3 +47,7 @@ val buildRustCore by tasks.registering(Exec::class) {
 tasks.named("preBuild").configure {
     dependsOn(buildRustCore)
 }
+
+dependencies {
+    implementation("com.google.mlkit:translate:17.0.3")
+}
