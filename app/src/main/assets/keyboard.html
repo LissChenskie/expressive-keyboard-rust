@@ -73,6 +73,43 @@ svg{width:22px;height:22px;display:block}
   padding:0 8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .suggestion:active{background:var(--press);transform:scale(.97)}
 .suggestion.t9-best,.suggestion.fix{background:var(--accent);color:var(--onAccent)}
+
+/* on-device translator panel */
+#trBar{flex:none;display:flex;flex-direction:column;gap:6px;animation:panelIn .5s var(--spring)}
+.trh{display:flex;align-items:center;gap:6px;height:32px}
+.trsrc{flex:none;height:32px;padding:0 12px;border-radius:16px;display:grid;place-items:center;font-size:13px;font-weight:700;
+  background:var(--fn);color:var(--fnText)}
+.trsw{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--keyText);
+  transition:transform .5s var(--spring)}
+.trsw:active{transform:rotate(180deg)}
+.trsw svg{width:20px;height:20px}
+.trl{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;touch-action:pan-x}
+.trl::-webkit-scrollbar{display:none}
+.trl div{flex:none;height:32px;padding:0 12px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:600;
+  background:var(--key);transition:border-radius .45s var(--spring),background .2s,color .2s,transform .3s var(--spring)}
+.trl div:active{transform:scale(.9)}
+.trl div.sel{background:var(--accent);color:var(--onAccent);border-radius:16px}
+.trx{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fn);color:var(--fnText)}
+.trx svg{width:16px;height:16px}
+.trbox{display:flex;flex-direction:column;border-radius:18px;background:var(--key);padding:7px 12px;gap:2px;min-height:54px}
+.trin{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+.trin .ph{opacity:.45}
+.trin .cur{display:inline-block;width:2px;height:17px;margin-left:1px;vertical-align:-3px;background:var(--accent);
+  border-radius:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.trout{font-size:15px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-height:19px;animation:fade .3s}
+.trout small{font-weight:500;opacity:.6;font-size:12px;color:var(--keyText)}
+.tr-attribution{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;font-size:10px;line-height:1.2;color:var(--keyText);opacity:.82}
+.tr-brand{display:block;flex:none;width:106px;height:40px;overflow:hidden}
+.tr-brand img{display:block;width:320px;height:80px;max-width:none}
+body.dark .tr-brand img{transform:translateX(-213px)}
+.tr-attribution span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-matte .trbox,.st-matte .trl div,.st-matte .trsrc,.st-matte .trx,
+.st-glass .trbox,.st-glass .trl div,.st-glass .trsrc,.st-glass .trx{
+  background:color-mix(in srgb,var(--key) 45%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.35)}
+.st-matte .trl div.sel,.st-glass .trl div.sel{background:var(--accent)}
 .t9-row{gap:7px}
 .t9-key{flex:1;flex-direction:column;gap:2px;border-radius:15px}
 .t9-key b{font-size:25px;line-height:1;font-weight:600}
@@ -325,9 +362,29 @@ body:not(.hasbg).st-glass #bg{background-image:
 <div id="top">
   <div class="ib" id="clipBtn"></div>
   <div class="ib" id="emoBtn"></div>
+  <div class="ib" id="trBtn" aria-label="Translate with Google" title="Translate with Google"></div>
   <div class="sb" id="setBtn"></div>
   <div class="ib hidden suggest-close" id="suggestClose" aria-label="Скрыть автоподбор">&lt;</div>
   <div class="chip hidden" id="chip"><span id="chipText"></span></div>
+</div>
+
+<div id="trBar" class="hidden">
+  <div class="trh">
+    <div class="trsrc" id="trSrc"></div>
+    <div class="trsw" id="trSwap"></div>
+    <div class="trl" id="trLangs"></div>
+    <div class="trx" id="trClose"></div>
+  </div>
+  <div class="trbox" id="trBox">
+    <div class="trin" id="trIn"></div>
+    <div class="trout" id="trOut"></div>
+    <div class="tr-attribution hidden" id="trAttribution">
+      <a class="tr-brand" href="https://translate.google.com" target="_blank" rel="noopener" aria-label="Powered by Google Translate">
+        <img src="https://docs.cloud.google.com/static/translate/images/text-attribution.png" alt="Powered by Google Translate">
+      </a>
+      <span>Перевод предоставляется «как есть»; Google не гарантирует его точность, надёжность или пригодность для цели.</span>
+    </div>
+  </div>
 </div>
 
 <div id="suggestBar" class="hidden" aria-label="Подсказки"></div>
@@ -387,7 +444,9 @@ const A = window.Android || (() => {
     getClips: () => JSON.stringify(clips), lastClipAge: () => 0,
     pasteClip: i => console.log('paste', clips[i]),
     deleteClip: i => { clips.splice(i, 1); onClipsChanged(); },
-    clearClips: () => { clips = []; onClipsChanged(); }
+    clearClips: () => { clips = []; onClipsChanged(); },
+    translate: (id, text) => onTranslated(id, text),
+    setTranslatorVisible() {}
   };
 })();
 
@@ -443,6 +502,38 @@ if (store('languageDefaultsV2') !== '1') {
 }
 if (!enabledLanguages.length) enabledLanguages = ['uk'];
 if (!enabledLanguages.includes(lang)) lang = enabledLanguages[0];
+
+const TRANSLATOR_LANGS = ['en', 'ru', 'uk'];
+const TRANSLATOR_NAMES = { en: 'English', ru: 'Русский', uk: 'Українська' };
+function defaultTranslationTarget(source) {
+  return source === 'en' ? 'ru' : 'en';
+}
+const tr = {
+  on: false, buf: '', to: defaultTranslationTarget(lang), id: 0,
+  out: '', outFor: null, status: '', timer: 0, req: {}, wantCommit: false,
+  previousLayer: 'abc'
+};
+try {
+  const savedTarget = store('trTo');
+  if (TRANSLATOR_LANGS.includes(savedTarget) && savedTarget !== lang) tr.to = savedTarget;
+} catch (e) {}
+if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
+
+const OUT = {
+  type(value) {
+    if (tr.on) { tr.buf += value; trChanged(); }
+    else A.type(value);
+  },
+  backspace() {
+    if (tr.on) { tr.buf = Array.from(tr.buf).slice(0, -1).join(''); trChanged(); }
+    else A.backspace();
+  },
+  enter() {
+    if (tr.on) trCommit();
+    else A.enter();
+  }
+};
+
 let punctLeft = store('punctLeft') || ',';
 let punctRight = store('punctRight') || '.';
 if (!PUNCTUATION.includes(punctLeft)) punctLeft = ',';
@@ -463,9 +554,13 @@ const $ = id => document.getElementById(id);
 const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
 const setPanel = $('setPanel'), setBtn = $('setBtn');
 const emoBtn = $('emoBtn'), emoPanel = $('emoPanel'), emoGrid = $('emoGrid'), emoBar = $('emoBar');
+const trBtn = $('trBtn'), trBar = $('trBar');
 const clipBtn = $('clipBtn'), chip = $('chip'), topEl = $('top');
 const suggestBar = $('suggestBar'), suggestClose = $('suggestClose'), punctPopup = $('punctPopup');
 clipBtn.innerHTML = ICON.clip;
+trBtn.innerHTML = S('<path d="M3 5h10M8 3v2M5 5c.6 3 2.6 5.6 5.5 7M11 5c-.8 3.4-3.2 6.2-7 7.6"/><path d="M12.5 21l4.25-10L21 21M14 17.5h5.5"/>', true);
+$('trSwap').innerHTML = S('<path d="M7 7h12l-3-3M17 17H5l3 3"/>', true);
+$('trClose').innerHTML = ICON.close;
 chip.insertAdjacentHTML('afterbegin', ICON.clip);
 
 function key(k, label, cls = '', extra = '') {
@@ -474,7 +569,7 @@ function key(k, label, cls = '', extra = '') {
 
 function render() {
   const languageLabel = LANGUAGE_NAMES[lang] || lang.toUpperCase();
-  if (cfg.t9Mode && layer === 'abc' && !privacyMode) {
+  if (cfg.t9Mode && !tr.on && layer === 'abc' && !privacyMode) {
     const labels = lang === 'ru'
       ? ['.,?!', 'АБВГ', 'ДЕЁЖЗ', 'ИЙКЛ', 'МНОП', 'РСТУ', 'ФХЦЧ', 'ШЩЪЫ', 'ЬЭЮЯ']
       : lang === 'uk'
@@ -578,7 +673,7 @@ keysEl.addEventListener('pointerdown', e => {
   };
   active.set(e.pointerId, state);
 
-  if (state.k === 'space') {
+  if (state.k === 'space' && !tr.on) {
     state.cursorTimer = setTimeout(() => {
       if (!active.has(e.pointerId) || state.swiped) return;
       state.cursorMode = true;
@@ -740,7 +835,7 @@ function release(e) {
     if (state.picker) {
       if (state.selectedOption) {
         A.haptic();
-        A.type(state.selectedOption);
+        OUT.type(state.selectedOption);
         scheduleSuggestions();
       }
       closePunctPicker();
@@ -790,11 +885,12 @@ function press(k) {
     case 'punct-right': typeChar(punctRight); break;
     case 'space':
       if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.commitT9Word(t9Candidates[0]);
-        else A.space(!!cfg.autocorrect && !!cfg.suggestions && !privacyMode, lang);
+        OUT.type((t9Candidates.length ? t9Candidates[0] : '') + ' ');
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
+      } else if (tr.on) {
+        OUT.type(' ');
       } else {
         A.space(!!cfg.autocorrect && !!cfg.suggestions && !privacyMode, lang);
       }
@@ -802,12 +898,12 @@ function press(k) {
       break;
     case 'enter':
       if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.type(t9Candidates[0]);
+        if (t9Candidates.length) OUT.type(t9Candidates[0]);
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
       }
-      A.enter();
+      OUT.enter();
       break;
     case 't9-1':
       t9Sequence = '';
@@ -825,7 +921,7 @@ function press(k) {
 
 function typeChar(c) {
   if (layer === 'abc' && shift) c = c.toUpperCase();
-  A.type(c);
+  OUT.type(c);
   if (shift === 1) { shift = 0; applyCase(); }
   setTimeout(refreshSuggestions, 30);
 }
@@ -834,7 +930,7 @@ function backspaceCurrent() {
     t9Sequence = t9Sequence.slice(0, -1);
     refreshT9Suggestions();
   } else {
-    A.backspace();
+    OUT.backspace();
     setTimeout(refreshSuggestions, 30);
   }
 }
@@ -851,7 +947,7 @@ function showT9TopBar() {
   suggestBar.classList.remove('hidden');
 }
 function refreshT9Suggestions() {
-  if (privacyMode || !cfg.t9Mode || !t9Sequence) {
+  if (tr.on || privacyMode || !cfg.t9Mode || !t9Sequence) {
     t9Candidates = [];
     hideT9TopBar();
     return;
@@ -877,6 +973,12 @@ function switchLanguage(direction) {
   store('lang', lang);
   render();
   A.setLanguage(lang);
+  if (tr.on) {
+    if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
+    store('trTo', tr.to);
+    renderTr();
+    if (tr.buf.trim()) trChanged();
+  }
   refreshSuggestions();
 }
 function setPunctuation(side, value) {
@@ -907,6 +1009,14 @@ function scheduleSuggestions() {
   suggestionsTimer = setTimeout(refreshSuggestions, 25);
 }
 function refreshSuggestions() {
+  if (tr.on) {
+    suggestionsRequestId++;
+    t9Candidates = [];
+    hideT9TopBar();
+    suggestBar.classList.add('hidden');
+    suggestBar.innerHTML = '';
+    return;
+  }
   if (privacyMode) {
     suggestionsRequestId++;
     t9Candidates = [];
@@ -950,7 +1060,8 @@ suggestBar.addEventListener('click', e => {
     const chosenIndex = t9Candidates.indexOf(word);
     if (chosenIndex > 0 && A.recordT9Correction) A.recordT9Correction(t9Sequence, lang, word);
     A.haptic();
-    A.commitT9Word(word);
+    if (tr.on) OUT.type(word + ' ');
+    else A.commitT9Word(word);
     t9Sequence = '';
     t9Candidates = [];
     refreshT9Suggestions();
@@ -979,6 +1090,8 @@ function onDictionaryReady(language) {
 }
 function setPrivacyMode(on) {
   privacyMode = !!on;
+  trBtn.classList.toggle('hidden', privacyMode);
+  if (privacyMode && tr.on) openTr(false);
   if (privacyMode) {
     t9Sequence = '';
     t9Candidates = [];
@@ -990,6 +1103,203 @@ function setPrivacyMode(on) {
   render();
   if (!privacyMode) refreshSuggestions();
 }
+
+// ---------- переводчик (текст вводится на клавиатуре и вставляется в приложение) ----------
+function openTr(on) {
+  on = !!on;
+  if (on && privacyMode) return;
+  if (tr.on === on) return;
+  tr.on = on;
+  clearTimeout(tr.timer);
+  tr.id++;
+  t9Sequence = '';
+  t9Candidates = [];
+  tr.req = {};
+  tr.wantCommit = false;
+
+  if (on) {
+    if (panel) openPanel(false);
+    tr.previousLayer = layer;
+    layer = 'abc';
+    tr.buf = '';
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+    if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
+    store('trTo', tr.to);
+  } else {
+    layer = tr.previousLayer || 'abc';
+    tr.buf = '';
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+  }
+
+  trBar.classList.toggle('hidden', !on);
+  trBtn.classList.toggle('on', on);
+  A.setTranslatorVisible(on);
+  render();
+  renderTr();
+  if (on) autoCaps(true, true);
+  refreshSuggestions();
+}
+
+function renderTr() {
+  if (!tr.on) return;
+  $('trSrc').textContent = lang.toUpperCase();
+  $('trLangs').innerHTML = TRANSLATOR_LANGS
+    .filter(id => id !== lang)
+    .map(id => `<div class="${tr.to === id ? 'sel' : ''}" data-translate-to="${id}">${TRANSLATOR_NAMES[id]}</div>`)
+    .join('');
+  renderTrIn();
+  renderTrOut();
+}
+
+function renderTrIn() {
+  const hint = lang === 'ru' ? 'Введите текст…' : lang === 'uk' ? 'Введіть текст…' : 'Type text…';
+  $('trIn').innerHTML = (tr.buf ? esc(tr.buf) : `<span class="ph">${hint}</span>`)
+    + '<span class="cur"></span>';
+  $('trIn').scrollLeft = 1e6;
+}
+
+function renderTrOut() {
+  const output = $('trOut');
+  const hasResult = !!(tr.out && tr.buf.trim() && tr.outFor === tr.buf);
+  $('trAttribution').classList.toggle('hidden', !hasResult);
+  if (tr.status === 'load') {
+    output.innerHTML = '<small>Загружаю модель языка… При первой загрузке нужен интернет</small>';
+  } else if (tr.status === 'translate') {
+    output.innerHTML = '<small>Перевожу…</small>';
+  } else if (tr.status === 'offline') {
+    output.innerHTML = '<small>Не удалось загрузить модель. Проверь подключение к интернету</small>';
+  } else if (tr.status === 'error') {
+    output.innerHTML = '<small>Не получилось перевести. Попробуй ещё раз</small>';
+  } else if (tr.out && tr.buf.trim() && tr.outFor === tr.buf) {
+    output.innerHTML = esc(tr.out) + ' <small>· ↵ вставить</small>';
+  } else {
+    output.innerHTML = '';
+  }
+}
+
+function trRequest() {
+  clearTimeout(tr.timer);
+  tr.timer = 0;
+  const text = tr.buf.trim();
+  if (!text) {
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+    renderTrOut();
+    return;
+  }
+  const id = ++tr.id;
+  tr.req = { [id]: tr.buf };
+  tr.out = '';
+  tr.outFor = null;
+  tr.status = '';
+  renderTrOut();
+  A.translate(id, text, lang, tr.to);
+}
+
+function trChanged() {
+  if (!tr.on) return;
+  tr.id++;
+  tr.req = {};
+  tr.wantCommit = false;
+  renderTrIn();
+  autoCaps(tr.buf === '' || /[.!?]\s+$/.test(tr.buf), true);
+  clearTimeout(tr.timer);
+
+  if (!tr.buf.trim()) {
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+    renderTrOut();
+    return;
+  }
+  tr.out = '';
+  tr.outFor = null;
+  tr.status = '';
+  renderTrOut();
+  tr.timer = setTimeout(trRequest, 350);
+}
+
+function onTranslated(id, translatedText) {
+  if (!tr.on || id !== tr.id) return;
+  tr.out = translatedText || '';
+  tr.outFor = tr.req[id] || tr.buf;
+  tr.status = '';
+  tr.req = {};
+  renderTrOut();
+  if (tr.wantCommit) {
+    tr.wantCommit = false;
+    trCommit();
+  }
+}
+
+function onTrStatus(id, status) {
+  if (!tr.on || id !== tr.id) return;
+  tr.status = status;
+  if (status === 'offline' || status === 'error') tr.wantCommit = false;
+  renderTrOut();
+}
+
+function trCommit() {
+  if (!tr.buf.trim()) return;
+  if (tr.outFor !== tr.buf || !tr.out) {
+    tr.wantCommit = true;
+    trRequest();
+    return;
+  }
+  A.type(tr.out.trim() + ' ');
+  tr.buf = '';
+  tr.out = '';
+  tr.outFor = null;
+  tr.status = '';
+  tr.req = {};
+  tr.wantCommit = false;
+  renderTrIn();
+  renderTrOut();
+  autoCaps(true, true);
+}
+
+function swapTranslationLanguages() {
+  const previousSource = lang;
+  const nextSource = tr.to;
+  if (!TRANSLATOR_LANGS.includes(nextSource)) return;
+
+  if (!enabledLanguages.includes(nextSource)) {
+    enabledLanguages = LANGUAGE_ORDER.filter(id => enabledLanguages.includes(id) || id === nextSource);
+    store('enabledLanguages', JSON.stringify(enabledLanguages));
+  }
+  lang = nextSource;
+  tr.to = previousSource;
+  store('lang', lang);
+  store('trTo', tr.to);
+  render();
+  A.setLanguage(lang);
+  renderTr();
+  if (tr.buf.trim()) trChanged();
+}
+
+trBtn.addEventListener('click', () => { A.haptic(); openTr(!tr.on); });
+$('trClose').addEventListener('click', () => { A.haptic(); openTr(false); });
+$('trBox').addEventListener('click', () => {
+  if (tr.out && tr.outFor === tr.buf) { A.haptic(); trCommit(); }
+});
+$('trSwap').addEventListener('click', () => {
+  A.haptic();
+  swapTranslationLanguages();
+});
+$('trLangs').addEventListener('click', e => {
+  const choice = e.target.closest('[data-translate-to]');
+  if (!choice) return;
+  A.haptic();
+  tr.to = choice.dataset.translateTo;
+  store('trTo', tr.to);
+  renderTr();
+  if (tr.buf.trim()) trRequest();
+});
 
 // ---------- буфер обмена ----------
 function onClipsChanged() {
@@ -1012,6 +1322,7 @@ function updateChip() {
 
 // panel: false | 'clip' | 'set'
 function openPanel(name) {
+  if (name && tr.on) openTr(false);
   panel = name || false;
   keysEl.classList.toggle('hidden', !!panel);
   panelEl.classList.toggle('hidden', panel !== 'clip');
@@ -1091,7 +1402,13 @@ emoBar.addEventListener('pointerdown', e => {
   eb.t = setTimeout(() => { eb.r = setInterval(() => A.backspace(), 50); }, 420);
 });
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, stopEmoBksp));
-chip.addEventListener('click', () => { A.haptic(); A.pasteClip(0); chipDismissedAt = Date.now(); updateChip(); });
+chip.addEventListener('click', () => {
+  A.haptic();
+  if (tr.on) OUT.type(clips[0] || '');
+  else A.pasteClip(0);
+  chipDismissedAt = Date.now();
+  updateChip();
+});
 $('clearBtn').addEventListener('click', () => { A.haptic(); A.clearClips(); });
 listEl.addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
@@ -1267,7 +1584,8 @@ function setMode(m) {
   if (panel) togglePanel(false);
   render();
 }
-function autoCaps(on) {
+function autoCaps(on, local) {
+  if (tr.on && !local) return;
   if (shift === 2 || layer !== 'abc') return;
   shift = on ? 1 : 0;
   applyCase();
