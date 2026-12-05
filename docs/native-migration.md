@@ -91,10 +91,25 @@ Remove WebView from the shipped application. The final APK must not contain or l
 
 ## Current branch progress
 
-- Added a Canvas-backed native Android keyboard view with letter/symbol layers, shift, key preview/press states, backspace repeat, Enter, spacebar cursor movement, and horizontal language switching.
-- Connected typed input, Backspace, Space autocorrection, Enter actions, and word suggestions to the Android IME service and existing Rust autocomplete core.
-- Added native preview enable/restore controls in the launcher screen. The preview is opt-in and the old WebView keyboard remains the default.
-- Moved authoritative letter-row definitions and directional enabled-language cycling behind Rust JNI functions. Kotlin keeps a conservative fallback if the native library is unavailable.
-- The native clipboard panel now displays the existing clip history, supports vertical scrolling, paste, per-item deletion, and clear-all. Emoji, translator, and settings panels are still pending; do not treat preview mode as feature parity.
+Implemented on the migration branch:
 
-Next: migrate panels and persisted settings, then port T9 and full autocorrection state, add behavior tests, and only then switch the production IME away from WebView.
+- Added a Canvas-backed native Android keyboard preview with English/Russian/Ukrainian letter rows, both symbol layers, shift/caps lock, Backspace repeat, Enter actions, spacebar cursor movement, and directional language swipe.
+- Moved authoritative letter rows, symbol rows, T9 letter groups, punctuation catalog, enabled-language cycling, and T9 digit-sequence state into the Rust core, exposed through JNI.
+- Connected native input to Android `InputConnection`, the existing Rust dictionary/autocorrection/T9 implementation, T9 user learning, and suggestion display.
+- Added native clipboard history with scrolling, paste, per-item deletion, and clear-all.
+- Added a native emoji picker backed by a JSON data catalogue, with categories, scrolling, recent emoji history, insertion, and Backspace.
+- Added a native translator panel using the existing on-device Google ML Kit integration, including language selection/swap, debounced translation, model status, result insertion, and translator height management.
+- Added native theme/settings controls for style, color preset, light/dark mode, font selection, enabled languages, punctuation keys, suggestions, autocorrection, and T9.
+- Added custom background image loading and background removal in the native view.
+- Added a compatibility bridge that imports existing WebView local-storage settings into `SharedPreferences` while the old UI is still available.
+- Added a reversible launcher option for the native preview. WebView remains the default production input view; `main` has not been changed.
+- Migration-branch CI publishes preview APKs as workflow artifacts instead of making formal GitHub Releases.
+
+Known gaps before cutover:
+
+- The selected native font names currently map to Android system typefaces; exact reproduction of the original bundled WOFF2 fonts is not complete.
+- Visual and interaction parity still needs comparison against the original keyboard, including all editor types, gesture edge cases, large font scales, and landscape layout.
+- No physical-device verification has been performed. In particular, installation and IME behavior on Android 11 / Galaxy A51 must still be checked.
+- The production APK still contains the legacy WebView, `keyboard.html`, and its old assets. They will only be removed after the acceptance checklist passes.
+
+Next: validate the latest ARM64 and ARMv7 preview build, close remaining parity gaps (especially exact fonts and layout behavior), then add a CI guard that rejects WebView/HTML/JS/CSS in the final APK before switching the default IME.
