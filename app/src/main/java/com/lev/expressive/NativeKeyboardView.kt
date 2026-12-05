@@ -541,7 +541,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 longPressHandled = false
                 popupSide = null
                 val topHit = topHits.firstOrNull { it.rect.contains(event.x, event.y) }
-                val panelHit = if (panel == "clipboard") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
+                val panelHit = if (panel == "clipboard" || panel == "emoji") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
                 val keyHit = hits.firstOrNull { it.rect.contains(event.x, event.y) }
                 downKind = when { topHit != null -> "toolbar"; panelHit != null -> "panel"; else -> "key" }
                 downId = topHit?.id ?: panelHit?.id ?: keyHit?.id
