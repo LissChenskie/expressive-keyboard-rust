@@ -1558,7 +1558,8 @@ function setMode(m) {
   if (panel) togglePanel(false);
   render();
 }
-function autoCaps(on) {
+function autoCaps(on, local) {
+  if (tr.on && !local) return;
   if (shift === 2 || layer !== 'abc') return;
   shift = on ? 1 : 0;
   applyCase();
