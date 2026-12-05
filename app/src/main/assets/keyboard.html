@@ -790,12 +790,12 @@ function press(k) {
     case 'space':
       if (cfg.t9Mode && t9Sequence) {
         if (t9Candidates.length) A.commitT9Word(t9Candidates[0]);
-        else A.space(!!cfg.autocorrect && !privacyMode, lang);
+        else A.space(!!cfg.autocorrect && !!cfg.suggestions && !privacyMode, lang);
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
       } else {
-        A.space(!!cfg.autocorrect && !privacyMode, lang);
+        A.space(!!cfg.autocorrect && !!cfg.suggestions && !privacyMode, lang);
       }
       setTimeout(refreshSuggestions, 40);
       break;
@@ -934,7 +934,7 @@ function onSuggestionsResult(requestId, language, raw) {
     return;
   }
   // Rust sends the same best correction used by the Space-key autocorrect path.
-  const bestFix = cfg.autocorrect && payload && !Array.isArray(payload) ? payload.fix : null;
+  const bestFix = cfg.suggestions && cfg.autocorrect && payload && !Array.isArray(payload) ? payload.fix : null;
   suggestBar.innerHTML = words.slice(0, 3).map(word =>
     `<div class="suggestion ${word === bestFix ? 'fix' : ''}" data-word="${esc(word)}">${esc(word)}</div>`
   ).join('');
