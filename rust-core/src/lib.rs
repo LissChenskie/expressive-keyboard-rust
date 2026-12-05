@@ -458,6 +458,35 @@ fn compute_word_suggestions(
     result
 }
 
+fn t9_digit(ch: char, language: &str) -> Option<char> {
+    let c = ch.to_lowercase().next()?;
+    let groups: &[(&str, char)] = if language == "ru" {
+        &[
+            ("абвг", '2'), ("деёжз", '3'), ("ийкл", '4'), ("мноп", '5'),
+            ("рсту", '6'), ("фхцч", '7'), ("шщъы", '8'), ("ьэюя", '9'),
+        ]
+    } else if language == "uk" {
+        &[
+            ("абвгґ", '2'), ("деєжз", '3'), ("иіїй", '4'), ("клмн", '5'),
+            ("опрс", '6'), ("тхуф", '7'), ("цчшщ", '8'), ("ьюя", '9'),
+        ]
+    } else {
+        &[
+            ("abc", '2'), ("def", '3'), ("ghi", '4'), ("jkl", '5'),
+            ("mno", '6'), ("pqrs", '7'), ("tuv", '8'), ("wxyz", '9'),
+        ]
+    };
+    groups.iter().find_map(|(letters, digit)| letters.contains(c).then_some(*digit))
+}
+
+fn t9_code(word: &str, language: &str) -> Option<String> {
+    let mut result = String::with_capacity(word.len());
+    for ch in word.chars() {
+        result.push(t9_digit(ch, language)?);
+    }
+    (!result.is_empty()).then_some(result)
+}
+
 /// Load the frequency-ranked word list and build the classic numeric T9 index.
 fn build_t9_index(contents: &str, language: &str) -> T9Index {
     let mut index: T9Index = HashMap::new();
