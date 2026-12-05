@@ -208,16 +208,36 @@ class KeyboardService : InputMethodService() {
                 }
             }
             override fun onToolbarAction(action: String) {
-                val message = when (action) {
-                    "clipboard" -> "Буфер обмена ещё переносится"
-                    "emoji" -> "Панель эмодзи ещё переносится"
-                    "translate" -> "Переводчик ещё переносится"
-                    else -> "Настройки ещё переносятся"
+                when (action) {
+                    "clipboard" -> {
+                        view.clipboardItems = synchronized(clips) { clips.toList() }
+                        view.toggleClipboardPanel()
+                    }
+                    "emoji" -> Toast.makeText(this@KeyboardService, "Панель эмодзи ещё переносится", Toast.LENGTH_SHORT).show()
+                    "translate" -> Toast.makeText(this@KeyboardService, "Переводчик ещё переносится", Toast.LENGTH_SHORT).show()
+                    else -> Toast.makeText(this@KeyboardService, "Настройки ещё переносятся", Toast.LENGTH_SHORT).show()
                 }
-                Toast.makeText(this@KeyboardService, message, Toast.LENGTH_SHORT).show()
+            }
+            override fun onClipboardPaste(index: Int) {
+                val value = synchronized(clips) { clips.getOrNull(index) } ?: return
+                currentInputConnection?.commitText(value, 1)
+                updateCaps()
+                view.toggleClipboardPanel()
+                main.postDelayed({ refreshNativeSuggestions() }, 35)
+            }
+            override fun onClipboardDelete(index: Int) {
+                synchronized(clips) { if (index in clips.indices) clips.removeAt(index) }
+                saveClips()
+                view.clipboardItems = synchronized(clips) { clips.toList() }
+            }
+            override fun onClipboardClear() {
+                synchronized(clips) { clips.clear() }
+                saveClips()
+                view.clipboardItems = emptyList()
             }
         }
         nativeKeyboard = view
+        view.clipboardItems = synchronized(clips) { clips.toList() }
         ensureDictionaryLoaded(view.languageCode)
         main.post { refreshNativeSuggestions() }
         return view
@@ -423,6 +443,7 @@ class KeyboardService : InputMethodService() {
             while (clips.size > 30) clips.removeAt(clips.size - 1)
         }
         saveClips()
+        nativeKeyboard?.clipboardItems = synchronized(clips) { clips.toList() }
         js("onClipsChanged()")
     }
 
