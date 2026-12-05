@@ -1,7 +1,7 @@
 # Keyboard features
 
 ## Language selection
-- Enable or disable English and Russian under Settings → Languages.
+- Enable or disable Ukrainian, English and Russian under Settings → Languages.
 - Swipe left or right across the space bar to cycle through enabled languages.
 - The selected language is remembered.
 
@@ -11,19 +11,22 @@
 - Hold it and drag to a symbol in the picker to insert a different character.
 
 ## Number shortcuts
-- In QWERTY mode, hold one of the first ten keys in the top letter row to enter its corresponding digit (1–10).
+- In QWERTY mode, hold one of the first ten keys in the top letter row to enter 1–9 or 0 on the tenth key.
 
 ## Autocorrection and suggestions
-- English and Russian frequency dictionaries are bundled locally.
-- Suggestions are computed on-device with the Rust SymSpell implementation.
-- Tapping a suggestion replaces the current word.
-- Space accepts a conservative one-edit correction when a unique best dictionary result is available.
-- Suggestions and autocorrection are disabled for password fields and editors that prohibit suggestions.
+- English, Russian and Ukrainian frequency dictionaries are bundled locally.
+- Prefix completions and typo candidates are ranked in the Rust core using the original keyboard's frequency-order, neighboring-key, missing-letter, transposition and case-preservation rules.
+- The best correction is highlighted and is the same candidate applied when Space is pressed.
+- Tapping any suggestion replaces the current word and appends a space.
+- Backspace immediately after an automatic correction restores the original spelling. The same word is not auto-corrected again until the user edits it.
+- Suggestions and autocorrection have separate settings.
+- Prediction is disabled in password, email, URL, numeric and no-suggestions fields.
 
 ## T9 mode
 - Enable Settings → T9 to switch from QWERTY to a 12-key keypad.
 - Press 2–9 to build a numeric word sequence; the top word candidates are ranked by dictionary frequency.
 - Tap a candidate to insert it, or press 0/Space to accept the first candidate and add a space.
+- Repeatedly choosing a non-first candidate for the same sequence teaches it locally after three corrections.
 - Backspace edits the current digit sequence before deleting text.
 
 ## Performance

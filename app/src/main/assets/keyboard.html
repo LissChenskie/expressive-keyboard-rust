@@ -72,7 +72,7 @@ svg{width:22px;height:22px;display:block}
 .suggestion{flex:1;min-width:0;height:27px;border-radius:14px;background:var(--fn);color:var(--fnText);display:grid;place-items:center;
   padding:0 8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .suggestion:active{background:var(--press);transform:scale(.97)}
-.suggestion:first-child{background:var(--accent);color:var(--onAccent)}
+.suggestion.t9-best,.suggestion.fix{background:var(--accent);color:var(--onAccent)}
 .t9-row{gap:7px}
 .t9-key{flex:1;flex-direction:column;gap:2px;border-radius:15px}
 .t9-key b{font-size:25px;line-height:1;font-weight:600}
@@ -346,7 +346,9 @@ body:not(.hasbg).st-glass #bg{background-image:
   <div class="sec">Шрифт</div><div class="fonts" id="fonts"></div>
   <div class="sec">Языки клавиатуры</div><div class="langset" id="languageSettings"></div>
   <div class="sec">Знаки слева и справа от пробела</div><div class="punct-config" id="punctConfig"></div>
-  <div class="sec">Ввод</div><div class="setting-row" id="autocorrectOption"><span>Автокоррекция и подсказки</span><span class="switch"></span></div>
+  <div class="sec">Ввод</div>
+  <div class="setting-row" id="suggestionsOption"><span>Подсказки слов</span><span class="switch"></span></div>
+  <div class="setting-row" id="autocorrectOption"><span>Автозамена</span><span class="switch"></span></div>
   <div class="setting-row" id="t9Option"><span>Режим T9 · цифровая клавиатура</span><span class="switch"></span></div>
   <div class="hint">Свайп по пробелу переключает включённые языки. Долгое нажатие на знаки открывает набор символов. Удерживай буквы верхнего ряда для цифр 1–10.</div>
 </div>
@@ -913,7 +915,7 @@ function refreshSuggestions() {
   }
   if (cfg.t9Mode) { refreshT9Suggestions(); return; }
   hideT9TopBar();
-  if (!A.requestSuggestions || !cfg.autocorrect) {
+  if (!A.requestSuggestions || !cfg.suggestions) {
     suggestBar.classList.add('hidden');
     suggestBar.innerHTML = '';
     return;
@@ -922,15 +924,19 @@ function refreshSuggestions() {
 }
 function onSuggestionsResult(requestId, language, raw) {
   if (requestId !== suggestionsRequestId || language !== lang || privacyMode || cfg.t9Mode) return;
-  let items = [];
-  try { items = JSON.parse(raw || '[]'); } catch (e) {}
-  if (!Array.isArray(items) || !items.length) {
+  let payload = null;
+  try { payload = JSON.parse(raw || '{}'); } catch (e) {}
+  const words = Array.isArray(payload) ? payload.map(item => typeof item === 'string' ? item : item.word)
+    : (payload && Array.isArray(payload.list) ? payload.list : []);
+  if (!words.length) {
     suggestBar.classList.add('hidden');
     suggestBar.innerHTML = '';
     return;
   }
-  suggestBar.innerHTML = items.slice(0, 3).map(item =>
-    `<div class="suggestion" data-word="${esc(item.word)}">${esc(item.word)}</div>`
+  // Rust sends the same best correction used by the Space-key autocorrect path.
+  const bestFix = payload && !Array.isArray(payload) ? payload.fix : null;
+  suggestBar.innerHTML = words.slice(0, 3).map(word =>
+    `<div class="suggestion ${word === bestFix ? 'fix' : ''}" data-word="${esc(word)}">${esc(word)}</div>`
   ).join('');
   suggestBar.classList.remove('hidden');
 }
@@ -1119,8 +1125,9 @@ const FONTS = [
   { id: 'caveat', name: 'Caveat', css: 'Caveat,cursive' },
 ];
 
-let cfg = { style: 'm3', color: 'you', mode: 'auto', font: 'system', autocorrect: true, t9Mode: false };
+let cfg = { style: 'm3', color: 'you', mode: 'auto', font: 'system', suggestions: true, autocorrect: true, t9Mode: false };
 try { Object.assign(cfg, JSON.parse(store('cfg') || '{}')); } catch (e) {}
+if (typeof cfg.suggestions !== 'boolean') cfg.suggestions = true;
 if (typeof cfg.autocorrect !== 'boolean') cfg.autocorrect = true;
 if (typeof cfg.t9Mode !== 'boolean') cfg.t9Mode = false;
 let sys = null;   // цвета системы (из обоев), приходят из Kotlin
@@ -1185,6 +1192,7 @@ function renderSettings() {
       `<div class="punct-option ${p === selected ? 'sel' : ''}" data-punct-set="${side}" data-punct-value="${esc(p)}">${esc(p)}</div>`
     ).join('')}</div></div>`;
   $('punctConfig').innerHTML = punctuationRow('left', 'Слева', punctLeft) + punctuationRow('right', 'Справа', punctRight);
+  $('suggestionsOption').querySelector('.switch').classList.toggle('on', !!cfg.suggestions);
   $('autocorrectOption').querySelector('.switch').classList.toggle('on', !!cfg.autocorrect);
   $('t9Option').querySelector('.switch').classList.toggle('on', !!cfg.t9Mode);
 }
@@ -1193,11 +1201,13 @@ setPanel.addEventListener('click', e => {
   const st = e.target.closest('[data-st]'), bg = e.target.closest('[data-bg]');
   const language = e.target.closest('[data-language]');
   const punctuation = e.target.closest('[data-punct-set]');
+  const suggestions = e.target.closest('#suggestionsOption');
   const autocorrect = e.target.closest('#autocorrectOption');
   const t9 = e.target.closest('#t9Option');
   if (language) { A.haptic(); toggleLanguage(language.dataset.language); return; }
   if (punctuation) { A.haptic(); setPunctuation(punctuation.dataset.punctSet, punctuation.dataset.punctValue); return; }
-  if (autocorrect) { A.haptic(); cfg.autocorrect = !cfg.autocorrect; saveCfg(); refreshSuggestions(); return; }
+  if (suggestions) { A.haptic(); cfg.suggestions = !cfg.suggestions; saveCfg(); refreshSuggestions(); return; }
+  if (autocorrect) { A.haptic(); cfg.autocorrect = !cfg.autocorrect; saveCfg(); return; }
   if (t9) {
     A.haptic();
     cfg.t9Mode = !cfg.t9Mode;

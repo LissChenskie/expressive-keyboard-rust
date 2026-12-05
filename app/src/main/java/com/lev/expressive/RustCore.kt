@@ -1,7 +1,7 @@
 package com.lev.expressive
 
 /**
- * JNI boundary for dictionary loading, predictive suggestions and conservative autocorrection.
+ * JNI boundary for frequency-ranked suggestions, numeric T9 and autocorrection in Rust.
  * The UI remains usable if the native library or a dictionary is unavailable.
  */
 internal object RustCore {
@@ -9,16 +9,10 @@ internal object RustCore {
         System.loadLibrary("expressive_core")
     }.isSuccess
 
-    private external fun rankCandidatesNative(input: String, candidatesJson: String): String
     private external fun loadDictionaryNative(language: String, path: String): Boolean
     private external fun suggestNative(input: String, language: String): String
     private external fun correctNative(input: String, language: String): String
     private external fun t9SuggestionsNative(sequence: String, language: String): String
-
-    fun rankCandidates(input: String, candidatesJson: String): String {
-        if (!loaded) return "[]"
-        return runCatching { rankCandidatesNative(input, candidatesJson) }.getOrDefault("[]")
-    }
 
     fun loadDictionary(language: String, path: String): Boolean {
         if (!loaded) return false
@@ -26,12 +20,13 @@ internal object RustCore {
     }
 
     fun suggestions(input: String, language: String): String {
-        if (!loaded || input.length < 2) return "[]"
-        return runCatching { suggestNative(input, language) }.getOrDefault("[]")
+        if (!loaded || input.isBlank()) return """{"input":"","list":[],"fix":null}"""
+        return runCatching { suggestNative(input, language) }
+            .getOrDefault("""{"input":"","list":[],"fix":null}""")
     }
 
     fun correct(input: String, language: String): String {
-        if (!loaded || input.length < 4) return ""
+        if (!loaded || input.isBlank()) return ""
         return runCatching { correctNative(input, language) }.getOrDefault("")
     }
 
