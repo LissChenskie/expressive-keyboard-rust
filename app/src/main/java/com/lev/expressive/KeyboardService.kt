@@ -24,6 +24,10 @@ import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class KeyboardService : InputMethodService() {
 
@@ -35,6 +39,10 @@ class KeyboardService : InputMethodService() {
     private var lastSeen: String? = null
     private var lastClipTime = 0L
     private val prefs by lazy { getSharedPreferences("kb", Context.MODE_PRIVATE) }
+    private val dictionaryExecutor = Executors.newSingleThreadExecutor()
+    private val dictionaryLock = Any()
+    @Volatile private var loadedDictionaryLanguage: String? = null
+    private var requestedDictionaryLanguage: String? = null
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { grabClip() }
 
@@ -47,7 +55,48 @@ class KeyboardService : InputMethodService() {
 
     override fun onDestroy() {
         clipboard.removePrimaryClipChangedListener(clipListener)
+        dictionaryExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    /**
+     * Copy the selected bundled dictionary once and build its SymSpell index away
+     * from the IME/UI thread. Rust keeps only the active language index in memory.
+     */
+    private fun ensureDictionaryLoaded(language: String) {
+        if (!RustCore.isAvailable() || (language != "ru" && language != "en")) return
+        synchronized(dictionaryLock) {
+            if (loadedDictionaryLanguage == language && requestedDictionaryLanguage == null) return
+            if (requestedDictionaryLanguage == language) return
+            requestedDictionaryLanguage = language
+            dictionaryExecutor.execute {
+                var success = false
+                try {
+                    val fileName = if (language == "ru") "ru-100k.txt" else "en-80k.txt"
+                    val dictionaryFile = File(filesDir, fileName)
+                    if (!dictionaryFile.exists() || dictionaryFile.length() == 0L) {
+                        assets.open("dictionaries/$fileName").use { input ->
+                            FileOutputStream(dictionaryFile).use { output -> input.copyTo(output) }
+                        }
+                    }
+                    success = RustCore.loadDictionary(language, dictionaryFile.absolutePath)
+                    if (success) loadedDictionaryLanguage = language
+                } catch (_: Exception) {
+                    success = false
+                } finally {
+                    synchronized(dictionaryLock) {
+                        if (requestedDictionaryLanguage == language) requestedDictionaryLanguage = null
+                    }
+                }
+                if (success) main.post { js("onDictionaryReady('$language')") }
+            }
+        }
+    }
+
+    private fun currentWordBeforeCursor(): Pair<String, Int>? {
+        val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString() ?: return null
+        val match = Regex("[\\p{L}\\p{M}]+$").find(before) ?: return null
+        return match.value to match.value.length
     }
 
     // ---------- вид клавиатуры: WebView с keyboard.html ----------
@@ -212,6 +261,66 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun rankCandidates(input: String, candidatesJson: String): String =
             RustCore.rankCandidates(input, candidatesJson)
+
+        @JavascriptInterface
+        fun setLanguage(language: String) {
+            ensureDictionaryLoaded(language)
+        }
+
+        @JavascriptInterface
+        fun suggestions(language: String): String {
+            if (loadedDictionaryLanguage != language) return "[]"
+            var result = "[]"
+            val latch = CountDownLatch(1)
+            main.post {
+                try {
+                    val word = currentWordBeforeCursor()?.first.orEmpty()
+                    result = RustCore.suggestions(word, language)
+                } finally {
+                    latch.countDown()
+                }
+            }
+            return try {
+                if (latch.await(100, TimeUnit.MILLISECONDS)) result else "[]"
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                "[]"
+            }
+        }
+
+        @JavascriptInterface
+        fun replaceCurrentWord(word: String) {
+            if (word.isBlank() || word.any { !it.isLetter() }) return
+            main.post {
+                val ic = currentInputConnection ?: return@post
+                val current = currentWordBeforeCursor() ?: return@post
+                ic.deleteSurroundingText(current.second, 0)
+                ic.commitText(word, 1)
+                updateCaps()
+                main.postDelayed({ js("refreshSuggestions()") }, 45)
+            }
+        }
+
+        @JavascriptInterface
+        fun space(autocorrect: Boolean, language: String) {
+            main.post {
+                val ic = currentInputConnection ?: return@post
+                if (autocorrect && loadedDictionaryLanguage == language) {
+                    val current = currentWordBeforeCursor()
+                    if (current != null && current.first.length >= 4 &&
+                        !current.first.all { it.isUpperCase() }
+                    ) {
+                        val corrected = RustCore.correct(current.first, language)
+                        if (corrected.isNotEmpty() && corrected != current.first) {
+                            ic.deleteSurroundingText(current.second, 0)
+                            ic.commitText(corrected, 1)
+                        }
+                    }
+                }
+                ic.commitText(" ", 1)
+                updateCaps()
+            }
+        }
 
         @JavascriptInterface
         fun type(text: String) {
