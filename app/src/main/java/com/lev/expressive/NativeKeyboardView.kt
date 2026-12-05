@@ -33,6 +33,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         fun onClipboardPaste(index: Int)
         fun onClipboardDelete(index: Int)
         fun onClipboardClear()
+        fun onEmojiSelected(emoji: String)
+        fun onEmojiBackspace()
     }
 
     private data class KeySpec(
@@ -61,6 +63,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         set(value) { field = value; invalidate() }
     var clipboardItems: List<String> = emptyList()
         set(value) { field = value.take(30); invalidate() }
+    var emojiCategories: List<EmojiCategory> = emptyList()
+        set(value) { field = value; invalidate() }
+    var recentEmojis: List<String> = emptyList()
+        set(value) { field = value.take(30); invalidate() }
     var enterLabel: String = "↵"
         set(value) { field = value; invalidate() }
     var punctuationLeft: String = ","
@@ -72,6 +78,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private var panel = "keyboard"
     private var panelHits: List<Hit> = emptyList()
     private var panelScroll = 0f
+    private var selectedEmojiCategory = "recent"
     private var panelDownScroll = 0f
     private var panelMoved = false
     private var downId: String? = null
@@ -137,6 +144,13 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun toggleEmojiPanel() {
+        panel = if (panel == "emoji") "keyboard" else "emoji"
+        selectedEmojiCategory = "recent"
+        panelScroll = 0f
+        invalidate()
+    }
+
     fun setLanguage(value: String) {
         if (value in listOf("en", "ru", "uk")) {
             languageCode = value
@@ -168,9 +182,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         drawToolbar(canvas, pad, pad, width - pad, pad + topHeight)
         val rowsTop = pad + topHeight + 7f * density
         val bottom = height - 7f * density
-        if (panel == "clipboard") {
+        if (panel == "clipboard" || panel == "emoji") {
             hits = emptyList()
-            drawClipboardPanel(canvas, pad, rowsTop, width - pad, bottom)
+            if (panel == "clipboard") drawClipboardPanel(canvas, pad, rowsTop, width - pad, bottom)
+            else drawEmojiPanel(canvas, pad, rowsTop, width - pad, bottom)
             if (popupSide != null) drawPopup(canvas)
             return
         }
@@ -326,6 +341,79 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             paint.alpha = 255
         }
         paint.textAlign = Paint.Align.CENTER
+        panelHits = localHits
+    }
+    private fun drawEmojiPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val localHits = mutableListOf<Hit>()
+        val tabHeight = 38f * density
+        val backWidth = 38f * density
+        val tabAreaRight = right - backWidth - 4f * density
+        val tabs = listOf(Triple("recent", "🕘", "Недавние")) + emojiCategories.map { Triple(it.id, it.icon, it.title) }
+        val tabWidth = (tabAreaRight - left) / tabs.size.coerceAtLeast(1)
+        tabs.forEachIndexed { index, tab ->
+            val x = left + index * tabWidth
+            val rect = RectF(x + 1f * density, top, x + tabWidth - 1f * density, top + tabHeight)
+            val selected = selectedEmojiCategory == tab.first
+            paint.color = if (selected) color("accent") else color("function")
+            canvas.drawRoundRect(rect, 12f * density, 12f * density, paint)
+            paint.color = if (selected) color("accentText") else color("functionText")
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = 17f * density
+            val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+            canvas.drawText(tab.second, rect.centerX(), baseline, paint)
+            localHits.add(Hit("emoji:category:${tab.first}", rect, "panel"))
+        }
+        val backRect = RectF(tabAreaRight + 3f * density, top, right, top + tabHeight)
+        paint.color = color("function")
+        canvas.drawRoundRect(backRect, 12f * density, 12f * density, paint)
+        paint.color = color("functionText")
+        paint.textSize = 17f * density
+        val backBaseline = backRect.centerY() - (paint.ascent() + paint.descent()) / 2f
+        canvas.drawText("⌫", backRect.centerX(), backBaseline, paint)
+        localHits.add(Hit("emoji:backspace", backRect, "panel"))
+
+        val list = if (selectedEmojiCategory == "recent") recentEmojis else
+            emojiCategories.firstOrNull { it.id == selectedEmojiCategory }?.emojis.orEmpty()
+        val gridTop = top + tabHeight + 7f * density
+        val cell = 43f * density
+        val columns = 8
+        val cellGapX = max(0f, (right - left - columns * cell) / (columns * 2f))
+        val cellStep = cell + cellGapX * 2f
+        val rowGap = 2f * density
+        val rows = (list.size + columns - 1) / columns
+        val stepY = cell + rowGap
+        val maxScroll = max(0f, rows * stepY - (bottom - gridTop))
+        panelScroll = panelScroll.coerceIn(0f, maxScroll)
+        val firstRow = (panelScroll / stepY).toInt()
+        val lastRow = min(rows, firstRow + ((bottom - gridTop) / stepY).toInt() + 2)
+        for (row in firstRow until lastRow) {
+            for (column in 0 until columns) {
+                val index = row * columns + column
+                if (index >= list.size) continue
+                val x = left + cellGapX + column * cellStep
+                val y = gridTop + row * stepY - panelScroll
+                val rect = RectF(x, y, x + cell, y + cell)
+                if (rect.bottom < gridTop || rect.top > bottom) continue
+                paint.color = color("key")
+                canvas.drawRoundRect(rect, 12f * density, 12f * density, paint)
+                paint.color = color("text")
+                paint.typeface = Typeface.DEFAULT
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = 25f * density
+                val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+                canvas.drawText(list[index], rect.centerX(), baseline, paint)
+                localHits.add(Hit("emoji:select:$index", rect, "panel"))
+            }
+        }
+        if (list.isEmpty()) {
+            paint.color = color("text")
+            paint.alpha = 145
+            paint.textSize = 13f * density
+            paint.textAlign = Paint.Align.CENTER
+            canvas.drawText("Недавно использованные эмодзи появятся здесь", (left + right) / 2f, (gridTop + bottom) / 2f, paint)
+            paint.alpha = 255
+        }
+        paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         panelHits = localHits
     }
     private fun keyFontSize(key: KeySpec): Float = when (key.type) {
@@ -528,6 +616,18 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                     } else if (kind == "panel" && id != null && !panelMoved) {
                         when {
                             id == "clip:clear" -> listener?.onClipboardClear()
+                            id == "emoji:backspace" -> listener?.onEmojiBackspace()
+                            id.startsWith("emoji:category:") -> {
+                                selectedEmojiCategory = id.substringAfterLast(":")
+                                panelScroll = 0f
+                                invalidate()
+                            }
+                            id.startsWith("emoji:select:") -> {
+                                val index = id.substringAfterLast(":").toIntOrNull() ?: -1
+                                val items = if (selectedEmojiCategory == "recent") recentEmojis else
+                                    emojiCategories.firstOrNull { it.id == selectedEmojiCategory }?.emojis.orEmpty()
+                                items.getOrNull(index)?.let { listener?.onEmojiSelected(it) }
+                            }
                             id.startsWith("clip:delete:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardDelete(it) }
                             id.startsWith("clip:paste:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardPaste(it) }
                         }
