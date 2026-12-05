@@ -636,7 +636,7 @@ class KeyboardService : InputMethodService() {
                 ic.deleteSurroundingText(current.second, 0)
                 ic.commitText("$word ", 1)
                 updateCaps()
-                main.postDelayed({ js("refreshSuggestions()") }, 35)
+                main.postDelayed({ js("refreshSuggestions()"); refreshNativeSuggestions() }, 35)
             }
         }
 
@@ -685,6 +685,7 @@ class KeyboardService : InputMethodService() {
                 // future occurrences after this boundary.
                 noAutoCorrectWord = null
                 updateCaps()
+                refreshNativeSuggestions()
             }
         }
 
@@ -696,6 +697,7 @@ class KeyboardService : InputMethodService() {
                 currentInputConnection?.commitText(text, 1)
                 js("clearNoFix()")
                 updateCaps()
+                main.postDelayed({ refreshNativeSuggestions() }, 35)
             }
         }
 
@@ -719,7 +721,7 @@ class KeyboardService : InputMethodService() {
                     lastAutoCorrection = null
                     sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
                 }
-                main.postDelayed({ updateCaps() }, 60)
+                main.postDelayed({ updateCaps(); refreshNativeSuggestions() }, 60)
             }
         }
 
