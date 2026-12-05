@@ -398,8 +398,8 @@ class KeyboardService : InputMethodService() {
                 lastAutoCorrection = null
                 noAutoCorrectWord = null
                 val ic = currentInputConnection ?: return@post
-                val current = currentWordBeforeCursor()
-                if (current != null) ic.deleteSurroundingText(current.second, 0)
+                val current = currentWordBeforeCursor() ?: return@post
+                ic.deleteSurroundingText(current.second, 0)
                 ic.commitText("$word ", 1)
                 updateCaps()
                 main.postDelayed({ js("refreshSuggestions()") }, 35)
