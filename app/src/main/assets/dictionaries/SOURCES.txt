@@ -9,12 +9,12 @@ Source: https://github.com/wolfgarbe/SymSpell/tree/master/SymSpell.FrequencyDict
 The upstream dictionary README says the lists are made by intersecting Google Books Ngram frequency data with wordlists generated from Hunspell dictionaries:
 https://github.com/wolfgarbe/SymSpell/blob/master/SymSpell.FrequencyDictionary/README.md
 
-Spell-checking algorithm/library:
-https://github.com/reneklacan/symspell
-Crate: symspell 0.5.2
-License: MIT
+Prediction and autocorrection:
+- The frequency-ranked completion and typo-ranking behavior is reimplemented in the Rust core.
+- The algorithm is adapted from the original keyboard's public behavior; its large bundled subtitle dictionary and JavaScript implementation are not copied.
+- Russian and English word-frequency data come from the SymSpell FrequencyDictionary source above. This identifies the source of the word lists, not a runtime dependency on the SymSpell crate.
 
-The upstream SymSpell repository is MIT-licensed. Dictionary provenance and licenses of underlying wordlists remain governed by their respective upstream sources.
+Dictionary provenance and licenses of the underlying word lists remain governed by their respective upstream sources.
 
 Ukrainian frequency dictionary: uk-50k.txt
 Source: https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/uk/uk_50k.txt
