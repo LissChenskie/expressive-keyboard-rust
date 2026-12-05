@@ -44,6 +44,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         fun onSettingsChanged(settings: NativeKeyboardSettings)
         fun onPickBackground()
         fun onClearBackground()
+        fun onT9Digit(digit: String)
+        fun onT9Backspace()
+        fun onT9Accept()
     }
 
     private data class KeySpec(
@@ -71,6 +74,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     var suggestions: List<String> = emptyList()
         set(value) { field = value.take(3); invalidate() }
     var showSuggestions: Boolean = false
+        set(value) { field = value; invalidate() }
+    var privacyMode: Boolean = false
         set(value) { field = value; invalidate() }
     var clipboardItems: List<String> = emptyList()
         set(value) { field = value.take(30); invalidate() }
@@ -242,13 +247,17 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun inputBackspace() {
-        if (panel == "translator") {
-            if (translatorText.isNotEmpty()) {
-                val end = translatorText.offsetByCodePoints(translatorText.length, -1)
-                translatorText = translatorText.substring(0, end)
-                notifyTranslatorChanged()
+        when {
+            panel == "translator" -> {
+                if (translatorText.isNotEmpty()) {
+                    val end = translatorText.offsetByCodePoints(translatorText.length, -1)
+                    translatorText = translatorText.substring(0, end)
+                    notifyTranslatorChanged()
+                }
             }
-        } else listener?.onBackspace()
+            keyboardSettings.t9Mode && layer == 0 && !privacyMode -> listener?.onT9Backspace()
+            else -> listener?.onBackspace()
+        }
     }
 
     fun setLanguage(value: String) {
@@ -406,15 +415,19 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId)
                 if (key.secondary != null) {
                     paint.color = textColor
-                    paint.alpha = 145
+                    paint.alpha = 165
                     paint.textSize = 10f * density
-                    if (row == 0) {
+                    if (key.id.startsWith("t9:")) {
+                        paint.textAlign = Paint.Align.CENTER
+                        paint.textSize = 9f * density
+                        canvas.drawText(key.secondary, rect.centerX(), rect.bottom - 5f * density, paint)
+                    } else if (row == 0) {
                         canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
                     } else {
                         paint.textAlign = Paint.Align.LEFT
                         canvas.drawText(key.secondary, rect.left + 5f * density, rect.bottom - 3f * density, paint)
-                        paint.textAlign = Paint.Align.CENTER
                     }
+                    paint.textAlign = Paint.Align.CENTER
                     paint.alpha = 255
                 }
                 out.add(Hit(key.id, rect))
@@ -770,13 +783,35 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         return result
     }
 
-    private fun bottomRow(): List<KeySpec> = listOf(
-        KeySpec(if (layer == 0) "layer:1" else "layer:0", if (layer == 0) "?123" else "АБВ", 1.5f, KeySpec.Type.FUNCTION),
-        KeySpec("punct:left", punctuationLeft, 0.9f, KeySpec.Type.NORMAL),
-        KeySpec("space", languageName(languageCode), 4.6f, KeySpec.Type.SPACE),
-        KeySpec("punct:right", punctuationRight, 0.9f, KeySpec.Type.NORMAL),
-        KeySpec("enter", enterLabel, 1.5f, KeySpec.Type.ACCENT)
-    )
+    private fun bottomRow(): List<KeySpec> {
+        if (keyboardSettings.t9Mode && layer == 0 && !privacyMode) {
+            return listOf(
+                KeySpec("layer:1", "*", 1f, KeySpec.Type.FUNCTION),
+                KeySpec("t9:0", "0", 2f, KeySpec.Type.SPACE, languageName(languageCode)),
+                KeySpec("bksp", "⌫", 1f, KeySpec.Type.FUNCTION),
+                KeySpec("enter", enterLabel, 1f, KeySpec.Type.ACCENT)
+            )
+        }
+        return listOf(
+            KeySpec(if (layer == 0) "layer:1" else "layer:0", if (layer == 0) "?123" else "АБВ", 1.5f, KeySpec.Type.FUNCTION),
+            KeySpec("punct:left", punctuationLeft, 0.9f, KeySpec.Type.NORMAL),
+            KeySpec("space", languageName(languageCode), 4.6f, KeySpec.Type.SPACE),
+            KeySpec("punct:right", punctuationRight, 0.9f, KeySpec.Type.NORMAL),
+            KeySpec("enter", enterLabel, 1.5f, KeySpec.Type.ACCENT)
+        )
+    }
+
+    private fun t9Row(row: Int): List<KeySpec> {
+        val groups = when (languageCode) {
+            "ru" -> listOf(".,?!", "АБВГ", "ДЕЁЖЗ", "ИЙКЛ", "МНОП", "РСТУ", "ФХЦЧ", "ШЩЪЫ", "ЬЭЮЯ")
+            "uk" -> listOf(".,?!", "АБВГҐ", "ДЕЄЖЗ", "ИІЇЙ", "КЛМН", "ОПРС", "ТХУФ", "ЦЧШЩ", "ЬЮЯ")
+            else -> listOf(".,?!", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ")
+        }
+        return (0..2).map { column ->
+            val digit = row * 3 + column + 1
+            KeySpec("t9:$digit", digit.toString(), 1f, KeySpec.Type.NORMAL, groups[digit - 1])
+        }
+    }
 
     private fun languageName(code: String): String = when (code) {
         "ru" -> "Русский"
@@ -803,8 +838,12 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         canvas.drawText(text, rect.centerX(), baseline, paint)
     }
 
-    private fun rowSpecs(row: Int): List<KeySpec> =
-        if (row == 3) bottomRow() else if (layer == 0) letterRow(row) else symbolRow(row)
+    private fun rowSpecs(row: Int): List<KeySpec> = when {
+        row == 3 -> bottomRow()
+        layer != 0 -> symbolRow(row)
+        keyboardSettings.t9Mode && !privacyMode -> t9Row(row)
+        else -> letterRow(row)
+    }
 
     private fun drawPopup(canvas: Canvas) {
         val anchor = hits.firstOrNull { it.id == downId }?.rect ?: return
@@ -1038,6 +1077,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     private fun activate(id: String) {
         when {
+            id == "t9:0" -> listener?.onT9Accept()
+            id.startsWith("t9:") -> listener?.onT9Digit(id.removePrefix("t9:"))
             id.startsWith("letter:") -> {
                 val ch = id.removePrefix("letter:")
                 inputText(if (shifted) ch.uppercase() else ch)
