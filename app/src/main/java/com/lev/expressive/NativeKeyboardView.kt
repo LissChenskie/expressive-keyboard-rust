@@ -75,6 +75,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         set(value) { field = value.take(3); invalidate() }
     var showSuggestions: Boolean = false
         set(value) { field = value; invalidate() }
+    var suggestionPlaceholder: Boolean = false
+        set(value) { field = value; invalidate() }
     var privacyMode: Boolean = false
         set(value) { field = value; invalidate() }
     var clipboardItems: List<String> = emptyList()
@@ -358,7 +360,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     private fun drawToolbar(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val h = bottom - top
-        val items = if (panel == "keyboard" && showSuggestions && suggestions.isNotEmpty()) {
+        val items = if (panel == "keyboard" && showSuggestions && suggestionPlaceholder) {
+            listOf(Triple("suggest:placeholder", "Нет совпадений", "suggest"))
+        } else if (panel == "keyboard" && showSuggestions && suggestions.isNotEmpty()) {
             suggestions.mapIndexed { index, value -> Triple("suggest:$index", value, if (index == 0) "suggestBest" else "suggest") }
         } else {
             listOf(
@@ -832,7 +836,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         paint.alpha = 255
         paint.color = textColor
         paint.textSize = textSize * density
-        paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        paint.typeface = nativeTypeface()
         val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
         val text = if (label.length > 13) label.take(12) else label
         canvas.drawText(text, rect.centerX(), baseline, paint)
@@ -1049,9 +1053,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                             id.startsWith("clip:paste:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardPaste(it) }
                         }
                     } else if (kind == "toolbar" && id != null) {
-                        if (id.startsWith("suggest:")) {
+                        if (id.startsWith("suggest:") && id != "suggest:placeholder") {
                             val index = id.substringAfter(":").toIntOrNull() ?: -1
                             suggestions.getOrNull(index)?.let { listener?.onSuggestion(it) }
+                        } else if (id == "suggest:placeholder") {
+                            // Informational state only; it is not an insertable suggestion.
                         } else {
                             listener?.onToolbarAction(id.substringAfter(":"))
                         }
