@@ -54,6 +54,7 @@ class KeyboardService : InputMethodService() {
     // Keep an immediately-applied correction reversible with one Backspace,
     // just like the original keyboard.
     private var lastAutoCorrection: Pair<String, String>? = null
+    private var nativeT9Sequence = ""
     private var noAutoCorrectWord: String? = null
     private var hasSelection = false
     private var translator: Translator? = null
@@ -171,6 +172,7 @@ class KeyboardService : InputMethodService() {
             (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
         )
         view.keyboardSettings = loadNativeSettings()
+        view.privacyMode = isSensitiveField()
         val storedLanguage = prefs.getString("nativeLanguage", "uk") ?: "uk"
         view.setLanguage(storedLanguage.takeIf { it in view.keyboardSettings.enabledLanguages } ?: view.keyboardSettings.enabledLanguages.first())
         view.emojiCategories = EmojiCatalog.load(this)
@@ -190,9 +192,37 @@ class KeyboardService : InputMethodService() {
         view.listener = object : NativeKeyboardView.Listener {
             override fun onText(text: String) { Bridge().type(text) }
             override fun onBackspace() { Bridge().backspace() }
-            override fun onSpace() { Bridge().space(prefs.getBoolean("nativeAutocorrect", true), view.languageCode) }
-            override fun onEnter() { Bridge().enter() }
-            override fun onSuggestion(word: String) { Bridge().acceptSuggestion(word) }
+            override fun onSpace() {
+                if (view.keyboardSettings.t9Mode && !view.privacyMode) nativeT9Accept()
+                else Bridge().space(view.keyboardSettings.autocorrect && view.keyboardSettings.suggestions, view.languageCode)
+            }
+            override fun onEnter() {
+                if (view.keyboardSettings.t9Mode && !view.privacyMode) nativeT9Enter()
+                Bridge().enter()
+            }
+            override fun onSuggestion(word: String) {
+                if (view.keyboardSettings.t9Mode && !view.privacyMode) nativeT9Choose(word)
+                else Bridge().acceptSuggestion(word)
+            }
+            override fun onT9Digit(digit: String) {
+                if (digit == "1") {
+                    nativeT9Sequence = ""
+                    view.suggestions = emptyList()
+                    view.showSuggestions = false
+                    view.suggestionPlaceholder = false
+                    Bridge().type(view.punctuationRight)
+                } else if (digit in "2".."9") {
+                    nativeT9Sequence = (nativeT9Sequence + digit).take(32)
+                    refreshNativeT9Suggestions()
+                }
+            }
+            override fun onT9Backspace() {
+                if (nativeT9Sequence.isNotEmpty()) {
+                    nativeT9Sequence = nativeT9Sequence.dropLast(1)
+                    refreshNativeT9Suggestions()
+                } else Bridge().backspace()
+            }
+            override fun onT9Accept() { nativeT9Accept() }
             override fun onLanguageSwitch(direction: Int) {
                 val enabled = try {
                     val saved = prefs.getString("nativeEnabledLanguages", null)?.let { JSONArray(it) }
@@ -200,6 +230,7 @@ class KeyboardService : InputMethodService() {
                     (0 until saved.length()).map { saved.optString(it) }.filter { it in setOf("uk", "ru", "en") }
                 } catch (_: Exception) { listOf("uk", "ru", "en") }
                 val next = RustCore.nextLanguage(view.languageCode, enabled, direction)
+                nativeT9Sequence = ""
                 view.setLanguage(next)
                 prefs.edit().putString("nativeLanguage", next).apply()
                 ensureDictionaryLoaded(next)
@@ -552,17 +583,102 @@ class KeyboardService : InputMethodService() {
         prefs.edit().putString("nativeRecentEmojis", JSONArray(updated).toString()).apply()
         nativeKeyboard?.recentEmojis = updated
     }
+    private fun refreshNativeT9Suggestions() {
+        val view = nativeKeyboard ?: return
+        val sequence = nativeT9Sequence
+        val language = view.languageCode
+        if (sequence.isEmpty()) {
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            view.suggestionPlaceholder = false
+            return
+        }
+        if (loadedDictionaryLanguage != language) {
+            view.suggestions = emptyList()
+            view.showSuggestions = true
+            view.suggestionPlaceholder = true
+            ensureDictionaryLoaded(language)
+            return
+        }
+        suggestionExecutor.execute {
+            val result = try {
+                val json = JSONArray(Bridge().t9Suggestions(sequence, language))
+                (0 until json.length()).map { json.optString(it) }.filter { it.isNotBlank() }.take(3)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            main.post {
+                if (nativeKeyboard === view && nativeT9Sequence == sequence && view.languageCode == language) {
+                    view.suggestions = result
+                    view.showSuggestions = true
+                    view.suggestionPlaceholder = result.isEmpty()
+                }
+            }
+        }
+    }
+
+    private fun resetNativeT9() {
+        nativeT9Sequence = ""
+        nativeKeyboard?.suggestions = emptyList()
+        nativeKeyboard?.showSuggestions = false
+        nativeKeyboard?.suggestionPlaceholder = false
+    }
+
+    private fun nativeT9Accept() {
+        val view = nativeKeyboard ?: return
+        val candidate = view.suggestions.firstOrNull()
+        resetNativeT9()
+        if (!candidate.isNullOrBlank()) Bridge().commitT9Word(candidate)
+        else Bridge().space(false, view.languageCode)
+        main.postDelayed({ refreshNativeSuggestions() }, 45)
+    }
+
+    private fun nativeT9Choose(word: String) {
+        val view = nativeKeyboard ?: return
+        if (!isValidWordCandidate(word)) return
+        val index = view.suggestions.indexOf(word)
+        val sequence = nativeT9Sequence
+        if (index > 0 && sequence.isNotBlank()) Bridge().recordT9Correction(sequence, view.languageCode, word)
+        resetNativeT9()
+        Bridge().commitT9Word(word)
+        main.postDelayed({ refreshNativeSuggestions() }, 45)
+    }
+
+    private fun nativeT9Enter() {
+        val view = nativeKeyboard ?: return
+        val candidate = view.suggestions.firstOrNull()
+        if (!candidate.isNullOrBlank() && isValidWordCandidate(candidate)) {
+            currentInputConnection?.commitText(candidate, 1)
+            updateCaps()
+        }
+        resetNativeT9()
+    }
+
     private fun refreshNativeSuggestions() {
         val view = nativeKeyboard ?: return
+        view.privacyMode = isSensitiveField()
         if (isSensitiveField()) {
             view.suggestions = emptyList()
             view.showSuggestions = false
+            view.suggestionPlaceholder = false
+            nativeT9Sequence = ""
+            return
+        }
+        if (view.keyboardSettings.t9Mode) {
+            refreshNativeT9Suggestions()
+            return
+        }
+        if (!view.keyboardSettings.suggestions) {
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            view.suggestionPlaceholder = false
             return
         }
         val language = view.languageCode
         if (loadedDictionaryLanguage != language) {
             view.suggestions = emptyList()
             view.showSuggestions = false
+            view.suggestionPlaceholder = false
             ensureDictionaryLoaded(language)
             return
         }
@@ -570,6 +686,7 @@ class KeyboardService : InputMethodService() {
         if (word.isBlank()) {
             view.suggestions = emptyList()
             view.showSuggestions = false
+            view.suggestionPlaceholder = false
             return
         }
         suggestionExecutor.execute {
