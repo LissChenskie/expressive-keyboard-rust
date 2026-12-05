@@ -112,7 +112,7 @@ class KeyboardService : InputMethodService() {
                         if (requestedDictionaryLanguage == language) requestedDictionaryLanguage = null
                     }
                 }
-                if (success) main.post { js("onDictionaryReady('$language')") }
+                if (success) main.post { js("onDictionaryReady(\'$language\')"); if (nativeKeyboard?.languageCode == language) refreshNativeSuggestions() }
             }
         }
     }
@@ -229,6 +229,7 @@ class KeyboardService : InputMethodService() {
         hasSelection = false
         grabClip()
         syncState()
+        refreshNativeSuggestions()
     }
 
     override fun onUpdateSelection(
@@ -239,6 +240,7 @@ class KeyboardService : InputMethodService() {
         hasSelection = newSelStart >= 0 && newSelEnd >= 0 && newSelStart != newSelEnd
         // Keep suggestions in sync when the cursor is moved outside keyboard key taps.
         js("refreshSuggestions()")
+        refreshNativeSuggestions()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
