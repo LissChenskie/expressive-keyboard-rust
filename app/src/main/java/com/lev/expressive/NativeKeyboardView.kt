@@ -39,6 +39,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         fun onTranslatorLanguagesChanged(from: String, to: String)
         fun onTranslationInsert(text: String)
         fun onTranslatorVisibilityChanged(visible: Boolean)
+        fun onSettingsChanged(settings: NativeKeyboardSettings)
+        fun onPickBackground()
+        fun onClearBackground()
     }
 
     private data class KeySpec(
@@ -56,6 +59,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     var listener: Listener? = null
     var languageCode: String = "uk"
         private set
+    var keyboardSettings: NativeKeyboardSettings = NativeKeyboardSettings().normalized()
+        set(value) { field = value.normalized(); invalidate() }
     private var rowsForLanguage: List<String> = RustCore.keyboardRows("uk")
     var shifted: Boolean = false
         private set
@@ -168,6 +173,13 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         invalidate()
     }
 
+    fun toggleSettingsPanel() {
+        if (panel == "translator") listener?.onTranslatorVisibilityChanged(false)
+        panel = if (panel == "settings") "keyboard" else "settings"
+        panelScroll = 0f
+        invalidate()
+    }
+
     fun toggleTranslatorPanel() {
         val visible = panel != "translator"
         panel = if (visible) "translator" else "keyboard"
@@ -268,10 +280,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         drawToolbar(canvas, pad, pad, width - pad, pad + topHeight)
         val rowsTop = pad + topHeight + 7f * density
         val bottom = height - 7f * density
-        if (panel == "clipboard" || panel == "emoji") {
+        if (panel == "clipboard" || panel == "emoji" || panel == "settings") {
             hits = emptyList()
             if (panel == "clipboard") drawClipboardPanel(canvas, pad, rowsTop, width - pad, bottom)
-            else drawEmojiPanel(canvas, pad, rowsTop, width - pad, bottom)
+            else if (panel == "emoji") drawEmojiPanel(canvas, pad, rowsTop, width - pad, bottom)
+            else drawSettingsPanel(canvas, pad, rowsTop, width - pad, bottom)
             if (popupSide != null) drawPopup(canvas)
             return
         }
@@ -432,6 +445,111 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             paint.alpha = 255
         }
         paint.textAlign = Paint.Align.CENTER
+        panelHits = localHits
+    }
+    private fun drawSettingsPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val localHits = mutableListOf<Hit>()
+        val rowGap = 5f * density
+        var y = top + 2f * density - panelScroll
+        val width = right - left
+        fun heading(text: String) {
+            paint.color = color("text")
+            paint.textAlign = Paint.Align.LEFT
+            paint.textSize = 12f * density
+            canvas.drawText(text, left + 3f * density, y + 13f * density, paint)
+            y += 18f * density
+        }
+        fun chips(prefix: String, items: List<Pair<String, String>>, selected: (String) -> Boolean, columns: Int) {
+            val cellGap = 5f * density
+            val cellHeight = 29f * density
+            val cellWidth = (width - cellGap * (columns - 1)) / columns
+            items.forEachIndexed { index, item ->
+                val row = index / columns
+                val column = index % columns
+                val x = left + column * (cellWidth + cellGap)
+                val cy = y + row * (cellHeight + rowGap)
+                val rect = RectF(x, cy, x + cellWidth, cy + cellHeight)
+                val active = selected(item.first)
+                paint.color = if (active) color("accent") else color("function")
+                canvas.drawRoundRect(rect, 10f * density, 10f * density, paint)
+                paint.color = if (active) color("accentText") else color("functionText")
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = 11f * density
+                val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+                canvas.drawText(item.second, rect.centerX(), baseline, paint)
+                localHits.add(Hit("$prefix:${item.first}", rect, "panel"))
+            }
+            val rows = (items.size + columns - 1) / columns
+            y += rows * (cellHeight + rowGap) + 2f * density
+        }
+        fun toggleRow(key: String, title: String, enabled: Boolean) {
+            val rect = RectF(left, y, right, y + 31f * density)
+            paint.color = color("function")
+            canvas.drawRoundRect(rect, 11f * density, 11f * density, paint)
+            paint.color = color("functionText")
+            paint.textAlign = Paint.Align.LEFT
+            paint.textSize = 12f * density
+            val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+            canvas.drawText(title, rect.left + 10f * density, baseline, paint)
+            val sw = RectF(rect.right - 45f * density, rect.top + 6f * density, rect.right - 8f * density, rect.bottom - 6f * density)
+            paint.color = if (enabled) color("accent") else color("key")
+            canvas.drawRoundRect(sw, 12f * density, 12f * density, paint)
+            paint.color = if (enabled) color("accentText") else color("text")
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = 10f * density
+            val switchText = if (enabled) "ВКЛ" else "ВЫКЛ"
+            canvas.drawText(switchText, sw.centerX(), baseline, paint)
+            localHits.add(Hit(key, rect, "panel"))
+            y += 36f * density
+        }
+        heading("Стиль")
+        chips("settings:style", listOf("m3" to "Expressive", "matte" to "Матовый", "glass" to "Glass"), { it == keyboardSettings.style }, 3)
+        heading("Цвет")
+        chips("settings:color", listOf("you" to "Система", "violet" to "Фиолет.", "pink" to "Розовый", "red" to "Красный", "orange" to "Оранж.", "green" to "Зелёный", "teal" to "Бирюза", "blue" to "Синий", "mono" to "Моно"), { it == keyboardSettings.color }, 3)
+        heading("Тема")
+        chips("settings:mode", listOf("auto" to "Авто", "light" to "Светлая", "dark" to "Тёмная"), { it == keyboardSettings.mode }, 3)
+        heading("Шрифт")
+        chips("settings:font", listOf("system" to "Системный", "nunito" to "Nunito", "comfortaa" to "Comfortaa", "unbounded" to "Unbounded", "mono" to "Mono", "caveat" to "Caveat"), { it == keyboardSettings.font }, 3)
+        heading("Языки клавиатуры")
+        chips("settings:language", listOf("uk" to "Українська", "ru" to "Русский", "en" to "English"), { it in keyboardSettings.enabledLanguages }, 3)
+        heading("Знаки рядом с пробелом")
+        val punctuationValues = punctuation.map { it to it }
+        val punctuationRows = listOf("left" to punctuationLeft, "right" to punctuationRight)
+        punctuationRows.forEach { (side, current) ->
+            paint.color = color("text")
+            paint.textAlign = Paint.Align.LEFT
+            paint.textSize = 10f * density
+            canvas.drawText(if (side == "left") "Слева" else "Справа", left + 2f * density, y + 12f * density, paint)
+            val cellGap = 3f * density
+            val columns = 12
+            val cellWidth = (width - cellGap * (columns - 1)) / columns
+            val cellHeight = 23f * density
+            punctuationValues.forEachIndexed { index, item ->
+                val row = index / columns
+                val column = index % columns
+                val x = left + column * (cellWidth + cellGap)
+                val cy = y + 17f * density + row * (cellHeight + 3f * density)
+                val rect = RectF(x, cy, x + cellWidth, cy + cellHeight)
+                val active = item.first == current
+                paint.color = if (active) color("accent") else color("function")
+                canvas.drawRoundRect(rect, 7f * density, 7f * density, paint)
+                paint.color = if (active) color("accentText") else color("functionText")
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = 11f * density
+                val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+                canvas.drawText(item.second, rect.centerX(), baseline, paint)
+                localHits.add(Hit("settings:punct:$side:${item.first}", rect, "panel"))
+            }
+            y += 17f * density + 2 * (cellHeight + 3f * density) + 4f * density
+        }
+        heading("Ввод")
+        toggleRow("settings:suggestions", "Подсказки слов", keyboardSettings.suggestions)
+        toggleRow("settings:autocorrect", "Автозамена", keyboardSettings.autocorrect)
+        toggleRow("settings:t9", "Режим T9 · цифровая клавиатура", keyboardSettings.t9Mode)
+        heading("Фон")
+        chips("settings:bg", listOf("pick" to "Выбрать фото", "clear" to "Убрать фон"), { false }, 2)
+        val contentHeight = y + panelScroll - top
+        panelScroll = panelScroll.coerceIn(0f, max(0f, contentHeight - (bottom - top)))
         panelHits = localHits
     }
     private fun drawTranslatorPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
