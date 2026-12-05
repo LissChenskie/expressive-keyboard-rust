@@ -29,6 +29,13 @@
 - Repeatedly choosing a non-first candidate for the same sequence teaches it locally after three corrections.
 - Backspace edits the current digit sequence before deleting text.
 
+## Translator
+- Tap the translation icon in the top row to open the translator.
+- The source language follows the active keyboard language: English, Russian or Ukrainian. Choose either of the other two as the target, or swap source and target.
+- Type normally; a translation appears automatically. Press Enter or tap the result to insert the translated text into the current app.
+- Translation runs on-device with Google ML Kit. The first use of a language pair downloads its model and therefore needs an internet connection; downloaded models can be used offline afterwards.
+- The translator is unavailable in sensitive fields such as passwords.
+
 ## Performance
 - Matte and Glass styles keep translucent gradients and highlights but do not apply a backdrop blur to every key.
 - Animated blurred background blobs were replaced with static radial gradients to reduce per-frame rendering work.
