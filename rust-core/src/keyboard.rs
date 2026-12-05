@@ -1,0 +1,146 @@
+//! Platform-independent keyboard layout and language state.
+//!
+//! This module is deliberately independent of Android and UI frameworks so it
+//! can be called from the native IME without going through a WebView bridge.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    English,
+    Russian,
+    Ukrainian,
+}
+
+impl Language {
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            "en" => Some(Self::English),
+            "ru" => Some(Self::Russian),
+            "uk" => Some(Self::Ukrainian),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Russian => "ru",
+            Self::Ukrainian => "uk",
+        }
+    }
+
+    pub fn rows(self) -> [&'static str; 3] {
+        match self {
+            Self::English => ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+            Self::Russian => ["йцукенгшщзх", "фывапролджэ", "ячсмитьбю"],
+            Self::Ukrainian => ["йцукенгшщзхї", "фівапролджє", "ячсмитьбюґ"],
+        }
+    }
+
+    /// Cycle through enabled languages, starting after the currently selected
+    /// language. Disabled and unknown language codes are ignored.
+    pub fn next_enabled(self, enabled: &[String]) -> Self {
+        let ordered = [Self::English, Self::Russian, Self::Ukrainian];
+        let start = ordered.iter().position(|item| *item == self).unwrap_or(0);
+        for offset in 1..=ordered.len() {
+            let candidate = ordered[(start + offset) % ordered.len()];
+            if enabled.iter().any(|code| code == candidate.code()) {
+                return candidate;
+            }
+        }
+        self
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutMode {
+    Letters,
+    Symbols,
+    T9,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAction {
+    Insert(char),
+    Backspace,
+    Space,
+    Enter,
+    SwitchToSymbols,
+    SwitchToLetters,
+    SwitchLanguage,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PunctuationConfig {
+    pub left: char,
+    pub right: char,
+}
+
+impl Default for PunctuationConfig {
+    fn default() -> Self {
+        Self { left: ',', right: '.' }
+    }
+}
+
+impl PunctuationConfig {
+    pub fn set_left(&mut self, value: char) {
+        self.left = value;
+    }
+
+    pub fn set_right(&mut self, value: char) {
+        self.right = value;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn enabled(codes: &[&str]) -> Vec<String> {
+        codes.iter().map(|code| (*code).to_owned()).collect()
+    }
+
+    #[test]
+    fn language_codes_round_trip() {
+        for code in ["en", "ru", "uk"] {
+            assert_eq!(Language::from_code(code).unwrap().code(), code);
+        }
+        assert_eq!(Language::from_code("de"), None);
+    }
+
+    #[test]
+    fn layouts_keep_original_letter_rows() {
+        assert_eq!(Language::English.rows(), ["qwertyuiop", "asdfghjkl", "zxcvbnm"]);
+        assert_eq!(Language::Russian.rows(), ["йцукенгшщзх", "фывапролджэ", "ячсмитьбю"]);
+        assert_eq!(Language::Ukrainian.rows(), ["йцукенгшщзхї", "фівапролджє", "ячсмитьбюґ"]);
+    }
+
+    #[test]
+    fn language_cycle_skips_disabled_languages() {
+        assert_eq!(
+            Language::English.next_enabled(&enabled(&["en", "uk"])),
+            Language::Ukrainian
+        );
+        assert_eq!(
+            Language::Ukrainian.next_enabled(&enabled(&["en", "uk"])),
+            Language::English
+        );
+    }
+
+    #[test]
+    fn language_cycle_keeps_current_when_none_are_enabled() {
+        assert_eq!(
+            Language::Russian.next_enabled(&enabled(&[])),
+            Language::Russian
+        );
+    }
+
+    #[test]
+    fn punctuation_defaults_and_customization_are_independent() {
+        let mut punctuation = PunctuationConfig::default();
+        assert_eq!((punctuation.left, punctuation.right), (',', '.'));
+        punctuation.set_left('!');
+        assert_eq!((punctuation.left, punctuation.right), ('!', '.'));
+        punctuation.set_right('?');
+        assert_eq!((punctuation.left, punctuation.right), ('!', '?'));
+    }
+}
