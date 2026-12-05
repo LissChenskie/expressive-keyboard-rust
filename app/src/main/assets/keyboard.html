@@ -661,7 +661,7 @@ keysEl.addEventListener('pointerdown', e => {
   };
   active.set(e.pointerId, state);
 
-  if (state.k === 'space') {
+  if (state.k === 'space' && !tr.on) {
     state.cursorTimer = setTimeout(() => {
       if (!active.has(e.pointerId) || state.swiped) return;
       state.cursorMode = true;
