@@ -210,41 +210,45 @@ fn are_adjacent_keys(a: char, b: char, language: &str) -> bool {
 
 // Same one-edit rules as the original: missing letters and transpositions are
 // strongest, adjacent-key substitutions are preferred over unrelated keys.
-fn near_one_penalty(a: &str, b: &str, language: &str) -> f64 {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
+// Compare UTF-8 words as Unicode characters without allocating a Vec<char>
+// for every dictionary entry visited by the typo scanner.
+fn near_one_penalty(a: &[char], b: &str, language: &str) -> f64 {
     let la = a.len();
-    let lb = b.len();
+    let lb = b.chars().count();
     if la.abs_diff(lb) > 1 {
         return 0.0;
     }
 
     let mut i = 0;
-    while i < la && i < lb && a[i] == b[i] {
+    while i < la && i < lb && b.chars().nth(i) == Some(a[i]) {
         i += 1;
     }
 
     if la == lb {
-        if i + 1 <= la && a[i.saturating_add(1)..] == b[i.saturating_add(1)..] {
-            if i < la && are_adjacent_keys(a[i], b[i], language) {
-                return 2.5;
+        if a[i.saturating_add(1)..].iter().copied().eq(b.chars().skip(i + 1)) {
+            if i < la {
+                if let Some(other) = b.chars().nth(i) {
+                    if are_adjacent_keys(a[i], other, language) {
+                        return 2.5;
+                    }
+                }
             }
             return 5.0;
         }
         if i + 1 < la
-            && a[i] == b[i + 1]
-            && a[i + 1] == b[i]
-            && a[i + 2..] == b[i + 2..]
+            && b.chars().nth(i + 1) == Some(a[i])
+            && b.chars().nth(i) == Some(a[i + 1])
+            && a[i + 2..].iter().copied().eq(b.chars().skip(i + 2))
         {
             return 1.0;
         }
         return 0.0;
     }
 
-    if la > lb && i < la && a[i + 1..] == b[i..] {
+    if la > lb && i < la && a[i + 1..].iter().copied().eq(b.chars().skip(i)) {
         return 3.0;
     }
-    if la < lb && i < lb && a[i..] == b[i + 1..] {
+    if la < lb && i < lb && a[i..].iter().copied().eq(b.chars().skip(i + 1)) {
         return 1.0;
     }
     0.0
@@ -286,7 +290,8 @@ fn compute_word_suggestions(
     }
 
     let normalized = normalize_word(input);
-    let Some(first_letter) = normalized.chars().next() else { return result };
+    let normalized_chars: Vec<char> = normalized.chars().collect();
+    let Some(first_letter) = normalized_chars.first() else { return result };
     if !first_letter.is_alphabetic() {
         return result;
     }
@@ -313,7 +318,7 @@ fn compute_word_suggestions(
     });
 
     let mut fixes: Vec<String> = Vec::new();
-    if (rank.is_none() || weak) && normalized.chars().count() >= 2 {
+    if (rank.is_none() || weak) && normalized_chars.len() >= 2 {
         let mut candidates: Vec<(f64, String)> = Vec::with_capacity(12);
         for (index, word) in words.iter().enumerate() {
             if candidates.len() >= 12 {
@@ -322,7 +327,7 @@ fn compute_word_suggestions(
             if word == &normalized || is_bad_candidate(word) {
                 continue;
             }
-            let penalty = near_one_penalty(&normalized, word, language);
+            let penalty = near_one_penalty(&normalized_chars, word, language);
             if penalty > 0.0 {
                 candidates.push(((index as f64 + 50.0) * penalty, word.clone()));
             }
@@ -356,7 +361,7 @@ fn compute_word_suggestions(
 
     let fix = if let Some(forced_word) = forced.as_ref() {
         Some(match_case(input, forced_word))
-    } else if !valid && normalized.chars().count() >= 3 {
+    } else if !valid && normalized_chars.len() >= 3 {
         fixes.first().map(|word| match_case(input, word))
     } else {
         None
