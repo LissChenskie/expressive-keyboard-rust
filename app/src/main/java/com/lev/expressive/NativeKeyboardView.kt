@@ -154,12 +154,14 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     fun getLayer(): Int = layer
 
     fun toggleClipboardPanel() {
+        if (panel == "translator") listener?.onTranslatorVisibilityChanged(false)
         panel = if (panel == "clipboard") "keyboard" else "clipboard"
         panelScroll = 0f
         invalidate()
     }
 
     fun toggleEmojiPanel() {
+        if (panel == "translator") listener?.onTranslatorVisibilityChanged(false)
         panel = if (panel == "emoji") "keyboard" else "emoji"
         selectedEmojiCategory = "recent"
         panelScroll = 0f
@@ -487,7 +489,15 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             canvas.drawText("Вставить", insertRect.centerX(), insertBaseline, paint)
             localHits.add(Hit("translator:insert", insertRect, "panel"))
         }
-        localHits.add(Hit("translator:clear", fieldRect, "panel"))
+        val clearRect = RectF(right - 27f * density, fieldTop + 2f * density, right - 2f * density, fieldTop + 27f * density)
+        paint.color = color("function")
+        canvas.drawRoundRect(clearRect, 10f * density, 10f * density, paint)
+        paint.color = color("functionText")
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = 15f * density
+        val clearBaseline = clearRect.centerY() - (paint.ascent() + paint.descent()) / 2f
+        canvas.drawText("×", clearRect.centerX(), clearBaseline, paint)
+        localHits.add(Hit("translator:clear", clearRect, "panel"))
         panelHits = localHits
     }
     private fun drawEmojiPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
