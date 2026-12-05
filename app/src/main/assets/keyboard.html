@@ -994,6 +994,7 @@ function setPunctuation(side, value) {
   else { punctRight = value; store('punctRight', value); }
   render();
   renderSettings();
+  syncNativeSettings();
 }
 function toggleLanguage(language) {
   const enabled = enabledLanguages.includes(language);
@@ -1494,7 +1495,20 @@ function applyTheme() {
   for (const st of STYLES) document.body.classList.toggle('st-' + st.id, cfg.style === st.id);
   if (A.setNavColor) A.setNavColor(toHex(t.bg));
 }
-function saveCfg() { store('cfg', JSON.stringify(cfg)); applyTheme(); renderSettings(); }
+function syncNativeSettings() {
+  if (!A.persistNativeSettings) return;
+  try {
+    A.persistNativeSettings(JSON.stringify({
+      ...cfg,
+      enabledLanguages,
+      language: lang,
+      punctLeft,
+      punctRight,
+      translatorTo: tr.to
+    }));
+  } catch (e) {}
+}
+function saveCfg() { store('cfg', JSON.stringify(cfg)); applyTheme(); renderSettings(); syncNativeSettings(); }
 
 function renderSettings() {
   const dark = isDark();
@@ -1602,6 +1616,7 @@ applyTheme();
 loadBg();
 render();
 A.setLanguage(lang);
+syncNativeSettings();
 onClipsChanged();
 refreshSuggestions();
 </script>
