@@ -170,6 +170,11 @@ class KeyboardService : InputMethodService() {
             (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
         )
         view.setLanguage(prefs.getString("nativeLanguage", "uk") ?: "uk")
+        view.emojiCategories = EmojiCatalog.load(this)
+        view.recentEmojis = loadNativeEmojiRecents()
+        val translatorFrom = prefs.getString("nativeTranslatorFrom", view.languageCode) ?: view.languageCode
+        val translatorTo = prefs.getString("nativeTranslatorTo", if (translatorFrom == "uk") "ru" else "uk") ?: if (translatorFrom == "uk") "ru" else "uk"
+        view.setTranslatorLanguages(translatorFrom, if (translatorTo == translatorFrom) "en" else translatorTo)
         view.punctuationLeft = prefs.getString("nativePunctLeft", ",") ?: ","
         view.punctuationRight = prefs.getString("nativePunctRight", ".") ?: "."
         view.enterLabel = when (enterKind()) {
@@ -211,15 +216,13 @@ class KeyboardService : InputMethodService() {
                 when (action) {
                     "clipboard" -> {
                         view.clipboardItems = synchronized(clips) { clips.toList() }
-        view.emojiCategories = EmojiCatalog.load(this)
-        view.recentEmojis = loadNativeEmojiRecents()
                         view.toggleClipboardPanel()
                     }
                     "emoji" -> {
                         view.recentEmojis = loadNativeEmojiRecents()
                         view.toggleEmojiPanel()
                     }
-                    "translate" -> Toast.makeText(this@KeyboardService, "Переводчик ещё переносится", Toast.LENGTH_SHORT).show()
+                    "translate" -> view.toggleTranslatorPanel()
                     else -> Toast.makeText(this@KeyboardService, "Настройки ещё переносятся", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -248,6 +251,24 @@ class KeyboardService : InputMethodService() {
             }
             override fun onEmojiBackspace() {
                 sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            }
+            override fun onTranslatorTextChanged(text: String, from: String, to: String) {
+                scheduleNativeTranslation(text, from, to)
+            }
+            override fun onTranslatorLanguagesChanged(from: String, to: String) {
+                prefs.edit().putString("nativeTranslatorFrom", from).putString("nativeTranslatorTo", to).apply()
+                scheduleNativeTranslation(view.translatorText, from, to)
+            }
+            override fun onTranslationInsert(text: String) {
+                if (text.isNotBlank()) currentInputConnection?.commitText(text, 1)
+                updateCaps()
+                main.postDelayed({ refreshNativeSuggestions() }, 35)
+            }
+            override fun onTranslatorVisibilityChanged(visible: Boolean) {
+                val density = resources.displayMetrics.density
+                val target = ((keyboardBaseHeightDp + if (visible) 104 else 0) * density).toInt()
+                view.layoutParams = view.layoutParams.apply { height = target }
+                view.requestLayout()
             }
         }
         nativeKeyboard = view
