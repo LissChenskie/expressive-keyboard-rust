@@ -211,9 +211,14 @@ class KeyboardService : InputMethodService() {
                 when (action) {
                     "clipboard" -> {
                         view.clipboardItems = synchronized(clips) { clips.toList() }
+        view.emojiCategories = EmojiCatalog.load(this)
+        view.recentEmojis = loadNativeEmojiRecents()
                         view.toggleClipboardPanel()
                     }
-                    "emoji" -> Toast.makeText(this@KeyboardService, "Панель эмодзи ещё переносится", Toast.LENGTH_SHORT).show()
+                    "emoji" -> {
+                        view.recentEmojis = loadNativeEmojiRecents()
+                        view.toggleEmojiPanel()
+                    }
                     "translate" -> Toast.makeText(this@KeyboardService, "Переводчик ещё переносится", Toast.LENGTH_SHORT).show()
                     else -> Toast.makeText(this@KeyboardService, "Настройки ещё переносятся", Toast.LENGTH_SHORT).show()
                 }
@@ -234,6 +239,15 @@ class KeyboardService : InputMethodService() {
                 synchronized(clips) { clips.clear() }
                 saveClips()
                 view.clipboardItems = emptyList()
+            }
+            override fun onEmojiSelected(emoji: String) {
+                currentInputConnection?.commitText(emoji, 1)
+                rememberNativeEmoji(emoji)
+                updateCaps()
+                main.postDelayed({ refreshNativeSuggestions() }, 35)
+            }
+            override fun onEmojiBackspace() {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             }
         }
         nativeKeyboard = view
@@ -388,6 +402,16 @@ class KeyboardService : InputMethodService() {
         js("autoCaps($caps)")
     }
 
+    private fun loadNativeEmojiRecents(): List<String> = runCatching {
+        val array = JSONArray(prefs.getString("nativeRecentEmojis", "[]") ?: "[]")
+        (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.take(30)
+    }.getOrDefault(emptyList())
+
+    private fun rememberNativeEmoji(emoji: String) {
+        val updated = (listOf(emoji) + loadNativeEmojiRecents().filterNot { it == emoji }).take(30)
+        prefs.edit().putString("nativeRecentEmojis", JSONArray(updated).toString()).apply()
+        nativeKeyboard?.recentEmojis = updated
+    }
     private fun refreshNativeSuggestions() {
         val view = nativeKeyboard ?: return
         if (isSensitiveField()) {
