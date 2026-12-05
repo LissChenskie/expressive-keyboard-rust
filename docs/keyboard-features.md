@@ -30,10 +30,12 @@
 - Backspace edits the current digit sequence before deleting text.
 
 ## Translator
+- The translator is powered by Google Translate using Google ML Kit's on-device Translation API. See [Google Cloud Translation](https://cloud.google.com/translate).
 - Tap the translation icon in the top row to open the translator.
-- The source language follows the active keyboard language: English, Russian or Ukrainian. Choose either of the other two as the target, or swap source and target.
+- The source language follows the active keyboard language: English, Russian or Ukrainian. Choose either of the other two as the target, or swap source and target. All six language directions are supported.
 - Type normally; a translation appears automatically. Press Enter or tap the result to insert the translated text into the current app.
-- Translation runs on-device with Google ML Kit. The first use of a language pair downloads its model and therefore needs an internet connection; downloaded models can be used offline afterwards.
+- The first use of a language model needs an internet connection to download it. Once downloaded, translation runs on-device and can work offline.
+- Results are marked as Google Translate output. Translations are provided as-is; Google does not warrant their accuracy, reliability or suitability for a particular purpose.
 - The translator is unavailable in sensitive fields such as passwords.
 
 ## Performance
