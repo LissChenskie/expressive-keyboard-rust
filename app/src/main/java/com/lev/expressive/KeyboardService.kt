@@ -46,6 +46,7 @@ class KeyboardService : InputMethodService() {
     // just like the original keyboard.
     private var lastAutoCorrection: Pair<String, String>? = null
     private var noAutoCorrectWord: String? = null
+    private var hasSelection = false
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { grabClip() }
 
@@ -102,6 +103,7 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun currentWordBeforeCursor(): Pair<String, Int>? {
+        if (hasSelection) return null
         val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString() ?: return null
         val match = Regex("[\\p{L}\\p{M}’'ʼ-]+$").find(before) ?: return null
         return match.value to match.value.length
@@ -139,6 +141,7 @@ class KeyboardService : InputMethodService() {
         super.onStartInputView(info, restarting)
         lastAutoCorrection = null
         noAutoCorrectWord = null
+        hasSelection = false
         grabClip()
         syncState()
     }
@@ -148,6 +151,7 @@ class KeyboardService : InputMethodService() {
         candidatesStart: Int, candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        hasSelection = newSelStart >= 0 && newSelEnd >= 0 && newSelStart != newSelEnd
         // Keep suggestions in sync when the cursor is moved outside keyboard key taps.
         js("refreshSuggestions()")
     }
@@ -442,10 +446,10 @@ class KeyboardService : InputMethodService() {
                         }
                     }
                 }
-                if (current == null || current.first.lowercase() != noAutoCorrectWord) {
-                    noAutoCorrectWord = null
-                }
                 ic.commitText(" ", 1)
+                // A space accepts the word the user explicitly kept; do not suppress
+                // future occurrences after this boundary.
+                noAutoCorrectWord = null
                 updateCaps()
             }
         }
@@ -456,6 +460,7 @@ class KeyboardService : InputMethodService() {
                 lastAutoCorrection = null
                 noAutoCorrectWord = null
                 currentInputConnection?.commitText(text, 1)
+                js("clearNoFix()")
                 updateCaps()
             }
         }
@@ -475,6 +480,7 @@ class KeyboardService : InputMethodService() {
                     ic.endBatchEdit()
                     noAutoCorrectWord = correction.first.lowercase()
                     lastAutoCorrection = null
+                    js("onAutoCorrectionUndone(${JSONObject.quote(correction.first)})")
                 } else {
                     lastAutoCorrection = null
                     sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
