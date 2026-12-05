@@ -433,7 +433,9 @@ const A = window.Android || (() => {
     getClips: () => JSON.stringify(clips), lastClipAge: () => 0,
     pasteClip: i => console.log('paste', clips[i]),
     deleteClip: i => { clips.splice(i, 1); onClipsChanged(); },
-    clearClips: () => { clips = []; onClipsChanged(); }
+    clearClips: () => { clips = []; onClipsChanged(); },
+    translate: (id, text) => onTranslated(id, text),
+    setTranslatorVisible() {}
   };
 })();
 
@@ -489,6 +491,37 @@ if (store('languageDefaultsV2') !== '1') {
 }
 if (!enabledLanguages.length) enabledLanguages = ['uk'];
 if (!enabledLanguages.includes(lang)) lang = enabledLanguages[0];
+
+const TRANSLATOR_LANGS = ['en', 'ru', 'uk'];
+const TRANSLATOR_NAMES = { en: 'English', ru: 'Русский', uk: 'Українська' };
+function defaultTranslationTarget(source) {
+  return source === 'en' ? 'ru' : 'en';
+}
+const tr = {
+  on: false, buf: '', to: defaultTranslationTarget(lang), id: 0,
+  out: '', outFor: null, status: '', timer: 0, req: {}, wantCommit: false
+};
+try {
+  const savedTarget = store('trTo');
+  if (TRANSLATOR_LANGS.includes(savedTarget) && savedTarget !== lang) tr.to = savedTarget;
+} catch (e) {}
+if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
+
+const OUT = {
+  type(value) {
+    if (tr.on) { tr.buf += value; trChanged(); }
+    else A.type(value);
+  },
+  backspace() {
+    if (tr.on) { tr.buf = Array.from(tr.buf).slice(0, -1).join(''); trChanged(); }
+    else A.backspace();
+  },
+  enter() {
+    if (tr.on) trCommit();
+    else A.enter();
+  }
+};
+
 let punctLeft = store('punctLeft') || ',';
 let punctRight = store('punctRight') || '.';
 if (!PUNCTUATION.includes(punctLeft)) punctLeft = ',';
@@ -509,9 +542,13 @@ const $ = id => document.getElementById(id);
 const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
 const setPanel = $('setPanel'), setBtn = $('setBtn');
 const emoBtn = $('emoBtn'), emoPanel = $('emoPanel'), emoGrid = $('emoGrid'), emoBar = $('emoBar');
+const trBtn = $('trBtn'), trBar = $('trBar');
 const clipBtn = $('clipBtn'), chip = $('chip'), topEl = $('top');
 const suggestBar = $('suggestBar'), suggestClose = $('suggestClose'), punctPopup = $('punctPopup');
 clipBtn.innerHTML = ICON.clip;
+trBtn.innerHTML = S('<path d="M3 5h10M8 3v2M5 5c.6 3 2.6 5.6 5.5 7M11 5c-.8 3.4-3.2 6.2-7 7.6"/><path d="M12.5 21l4.25-10L21 21M14 17.5h5.5"/>', true);
+$('trSwap').innerHTML = S('<path d="M7 7h12l-3-3M17 17H5l3 3"/>', true);
+$('trClose').innerHTML = ICON.close;
 chip.insertAdjacentHTML('afterbegin', ICON.clip);
 
 function key(k, label, cls = '', extra = '') {
