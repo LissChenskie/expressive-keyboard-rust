@@ -1,13 +1,50 @@
 mod keyboard;
 
 use jni::objects::{JObject, JString};
-use jni::sys::{jboolean, jstring};
+use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::sync::{Mutex, OnceLock};
 
+/// Return the three letter rows for a language as a JSON string.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardRowsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    language: JString,
+) -> jstring {
+    let json = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let code: String = env.get_string(&language)?.into();
+        let Some(language) = keyboard::Language::from_code(&code) else {
+            return Ok("[]".to_owned());
+        };
+        Ok(serde_json::to_string(&language.rows())?)
+    })().unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Select the next enabled language in the requested direction.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_nextLanguageNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    current: JString,
+    enabled_json: JString,
+    direction: jint,
+) -> jstring {
+    let code = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let current: String = env.get_string(&current)?.into();
+        let enabled_json: String = env.get_string(&enabled_json)?.into();
+        let Some(language) = keyboard::Language::from_code(&current) else {
+            return Ok(current);
+        };
+        let enabled: Vec<String> = serde_json::from_str(&enabled_json).unwrap_or_default();
+        Ok(language.next_enabled_direction(&enabled, direction).code().to_owned())
+    })().unwrap_or_else(|_| "uk".to_owned());
+    env.new_string(code).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
 #[cfg(test)]
 mod tests {
     use super::*;
