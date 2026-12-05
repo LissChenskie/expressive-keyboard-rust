@@ -344,7 +344,7 @@ class KeyboardService : InputMethodService() {
                 if (text.isBlank() || text.length > 5000 ||
                     from !in setOf("en", "ru", "uk") || to !in setOf("en", "ru", "uk")
                 ) {
-                    js("onTrStatus('error')")
+                    js("onTrStatus($id, 'error')")
                     return@post
                 }
 
@@ -370,7 +370,7 @@ class KeyboardService : InputMethodService() {
 
                 val generation = translationGeneration
                 val activeTranslator = translator ?: run {
-                    js("onTrStatus('error')")
+                    js("onTrStatus($id, 'error')")
                     return@post
                 }
 
@@ -378,11 +378,11 @@ class KeyboardService : InputMethodService() {
                     val download = activeTranslator.downloadModelIfNeeded(
                         DownloadConditions.Builder().build()
                     )
-                    if (!download.isComplete) js("onTrStatus('load')")
+                    if (!download.isComplete) js("onTrStatus($id, 'load')")
                     download
                         .addOnSuccessListener {
                             if (generation != translationGeneration || activeTranslator !== translator) return@addOnSuccessListener
-                            js("onTrStatus('translate')")
+                            js("onTrStatus($id, 'translate')")
                             activeTranslator.translate(text)
                                 .addOnSuccessListener { translated ->
                                     if (generation == translationGeneration && activeTranslator === translator) {
@@ -391,18 +391,18 @@ class KeyboardService : InputMethodService() {
                                 }
                                 .addOnFailureListener {
                                     if (generation == translationGeneration && activeTranslator === translator) {
-                                        js("onTrStatus('error')")
+                                        js("onTrStatus($id, 'error')")
                                     }
                                 }
                         }
                         .addOnFailureListener {
                             if (generation == translationGeneration && activeTranslator === translator) {
-                                js("onTrStatus('offline')")
+                                js("onTrStatus($id, 'offline')")
                             }
                         }
                 } catch (_: Exception) {
                     if (generation == translationGeneration && activeTranslator === translator) {
-                        js("onTrStatus('error')")
+                        js("onTrStatus($id, 'error')")
                     }
                 }
             }
