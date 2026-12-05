@@ -46,7 +46,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     var listener: Listener? = null
     var languageCode: String = "uk"
-        set(value) { field = value; invalidate() }
+        private set
+    private var rowsForLanguage: List<String> = RustCore.keyboardRows("uk")
     var shifted: Boolean = false
         private set
     var capsLocked: Boolean = false
@@ -121,7 +122,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     fun getLayer(): Int = layer
 
     fun setLanguage(value: String) {
-        if (value in listOf("en", "ru", "uk")) languageCode = value
+        if (value in listOf("en", "ru", "uk")) {
+            languageCode = value
+            rowsForLanguage = RustCore.keyboardRows(value)
+            invalidate()
+        }
     }
 
     private fun color(name: String): Int {
@@ -239,12 +244,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         else -> 22f
     }
     private fun letterRow(row: Int): List<KeySpec> {
-        val rows = when (languageCode) {
-            "ru" -> listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
-            "uk" -> listOf("йцукенгшщзхї", "фівапролджє", "ячсмитьбюґ")
-            else -> listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
-        }
-        val chars = rows[row]
+        val chars = rowsForLanguage[row]
         val result = mutableListOf<KeySpec>()
         if (row == 2) result.add(KeySpec("shift", "⇧", 1.5f, KeySpec.Type.FUNCTION))
         if (row == 1 && languageCode == "en") result.add(KeySpec("gap:left", "", 0.5f, KeySpec.Type.SPACER))
