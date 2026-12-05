@@ -1,8 +1,8 @@
 package com.lev.expressive
 
 /**
- * Small JNI boundary for CPU-heavy text ranking.
- * The app remains fully usable if a native library is unavailable.
+ * JNI boundary for dictionary loading, predictive suggestions and conservative autocorrection.
+ * The UI remains usable if the native library or a dictionary is unavailable.
  */
 internal object RustCore {
     private val loaded: Boolean = runCatching {
@@ -10,11 +10,28 @@ internal object RustCore {
     }.isSuccess
 
     private external fun rankCandidatesNative(input: String, candidatesJson: String): String
+    private external fun loadDictionaryNative(language: String, path: String): Boolean
+    private external fun suggestNative(input: String, language: String): String
+    private external fun correctNative(input: String, language: String): String
 
     fun rankCandidates(input: String, candidatesJson: String): String {
         if (!loaded) return "[]"
-        return runCatching { rankCandidatesNative(input, candidatesJson) }
-            .getOrDefault("[]")
+        return runCatching { rankCandidatesNative(input, candidatesJson) }.getOrDefault("[]")
+    }
+
+    fun loadDictionary(language: String, path: String): Boolean {
+        if (!loaded) return false
+        return runCatching { loadDictionaryNative(language, path) }.getOrDefault(false)
+    }
+
+    fun suggestions(input: String, language: String): String {
+        if (!loaded || input.length < 2) return "[]"
+        return runCatching { suggestNative(input, language) }.getOrDefault("[]")
+    }
+
+    fun correct(input: String, language: String): String {
+        if (!loaded || input.length < 4) return ""
+        return runCatching { correctNative(input, language) }.getOrDefault("")
     }
 
     fun isAvailable(): Boolean = loaded
