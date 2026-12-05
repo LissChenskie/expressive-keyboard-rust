@@ -1,0 +1,17 @@
+Dictionary attribution
+=====================
+
+Russian frequency dictionary: ru-100k.txt
+English frequency dictionary: en-80k.txt
+
+Source: https://github.com/wolfgarbe/SymSpell/tree/master/SymSpell.FrequencyDictionary
+
+The upstream dictionary README says the lists are made by intersecting Google Books Ngram frequency data with wordlists generated from Hunspell dictionaries:
+https://github.com/wolfgarbe/SymSpell/blob/master/SymSpell.FrequencyDictionary/README.md
+
+Spell-checking algorithm/library:
+https://github.com/reneklacan/symspell
+Crate: symspell 0.5.2
+License: MIT
+
+The upstream SymSpell repository is MIT-licensed. Dictionary provenance and licenses of underlying wordlists remain governed by their respective upstream sources.
