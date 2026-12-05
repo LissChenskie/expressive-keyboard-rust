@@ -447,6 +447,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         paint.textAlign = Paint.Align.CENTER
         panelHits = localHits
     }
+    private fun updateKeyboardSettings(value: NativeKeyboardSettings) {
+        keyboardSettings = value.normalized()
+        listener?.onSettingsChanged(keyboardSettings)
+    }
     private fun drawSettingsPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val localHits = mutableListOf<Hit>()
         val rowGap = 5f * density
@@ -538,7 +542,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 paint.textSize = 11f * density
                 val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
                 canvas.drawText(item.second, rect.centerX(), baseline, paint)
-                localHits.add(Hit("settings:punct:$side:${item.first}", rect, "panel"))
+                localHits.add(Hit(if (side == "left") "settings:punctleft:${item.first}" else "settings:punctright:${item.first}", rect, "panel"))
             }
             y += 17f * density + 2 * (cellHeight + 3f * density) + 4f * density
         }
@@ -816,7 +820,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 longPressHandled = false
                 popupSide = null
                 val topHit = topHits.firstOrNull { it.rect.contains(event.x, event.y) }
-                val panelHit = if (panel == "clipboard" || panel == "emoji" || panel == "translator") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
+                val panelHit = if (panel == "clipboard" || panel == "emoji" || panel == "translator" || panel == "settings") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
                 val keyHit = hits.firstOrNull { it.rect.contains(event.x, event.y) }
                 downKind = when { topHit != null -> "toolbar"; panelHit != null -> "panel"; else -> "key" }
                 downId = topHit?.id ?: panelHit?.id ?: keyHit?.id
@@ -890,6 +894,34 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                         }
                     } else if (kind == "panel" && id != null && !panelMoved) {
                         when {
+                            id.startsWith("settings:style:") -> updateKeyboardSettings(keyboardSettings.copy(style = id.substringAfterLast(":")))
+                            id.startsWith("settings:color:") -> updateKeyboardSettings(keyboardSettings.copy(color = id.substringAfterLast(":")))
+                            id.startsWith("settings:mode:") -> updateKeyboardSettings(keyboardSettings.copy(mode = id.substringAfterLast(":")))
+                            id.startsWith("settings:font:") -> updateKeyboardSettings(keyboardSettings.copy(font = id.substringAfterLast(":")))
+                            id.startsWith("settings:language:") -> {
+                                val language = id.substringAfterLast(":")
+                                val enabled = keyboardSettings.enabledLanguages.toMutableList()
+                                if (language in enabled) { if (enabled.size > 1) enabled.remove(language) }
+                                else enabled.add(language)
+                                updateKeyboardSettings(keyboardSettings.copy(enabledLanguages = enabled))
+                                if (languageCode !in keyboardSettings.enabledLanguages) {
+                                    setLanguage(keyboardSettings.enabledLanguages.first())
+                                    listener?.onLanguageSwitch(0)
+                                }
+                            }
+                            id.startsWith("settings:punctleft:") -> {
+                                punctuationLeft = id.removePrefix("settings:punctleft:")
+                                listener?.onPunctuationChanged("left", punctuationLeft)
+                            }
+                            id.startsWith("settings:punctright:") -> {
+                                punctuationRight = id.removePrefix("settings:punctright:")
+                                listener?.onPunctuationChanged("right", punctuationRight)
+                            }
+                            id == "settings:suggestions" -> updateKeyboardSettings(keyboardSettings.copy(suggestions = !keyboardSettings.suggestions))
+                            id == "settings:autocorrect" -> updateKeyboardSettings(keyboardSettings.copy(autocorrect = !keyboardSettings.autocorrect))
+                            id == "settings:t9" -> updateKeyboardSettings(keyboardSettings.copy(t9Mode = !keyboardSettings.t9Mode))
+                            id == "settings:bg:pick" -> listener?.onPickBackground()
+                            id == "settings:bg:clear" -> listener?.onClearBackground()
                             id == "clip:clear" -> listener?.onClipboardClear()
                             id == "emoji:backspace" -> listener?.onEmojiBackspace()
                             id.startsWith("emoji:category:") -> {
