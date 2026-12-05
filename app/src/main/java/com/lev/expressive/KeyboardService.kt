@@ -190,9 +190,7 @@ class KeyboardService : InputMethodService() {
                     val saved = JSONArray(prefs.getString("nativeEnabledLanguages", "[\\"uk\\",\\"ru\\",\\"en\\"]"))
                     (0 until saved.length()).map { saved.optString(it) }.filter { it in setOf("uk", "ru", "en") }
                 } catch (_: Exception) { listOf("uk", "ru", "en") }
-                val languages = listOf("uk", "ru", "en").filter { it in enabled }.ifEmpty { listOf(view.languageCode) }
-                val current = languages.indexOf(view.languageCode).coerceAtLeast(0)
-                val next = languages[(current + direction + languages.size) % languages.size]
+                val next = RustCore.nextLanguage(view.languageCode, enabled, direction)
                 view.setLanguage(next)
                 prefs.edit().putString("nativeLanguage", next).apply()
                 ensureDictionaryLoaded(next)
