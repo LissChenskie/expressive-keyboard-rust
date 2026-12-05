@@ -648,7 +648,7 @@ class KeyboardService : InputMethodService() {
         val view = nativeKeyboard ?: return
         if (!isValidWordCandidate(word)) return
         val index = view.suggestions.indexOf(word)
-        val sequence = nativeT9Sequence
+        val sequence = RustCore.t9CurrentSequence()
         if (index > 0 && sequence.isNotBlank()) Bridge().recordT9Correction(sequence, view.languageCode, word)
         resetNativeT9()
         Bridge().commitT9Word(word)
