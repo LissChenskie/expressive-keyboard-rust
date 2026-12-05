@@ -64,8 +64,8 @@ class KeyboardService : InputMethodService() {
     }
 
     /**
-     * Copy the selected bundled dictionary once and build its SymSpell index away
-     * from the IME/UI thread. Rust keeps only the active language index in memory.
+     * Copy the selected bundled frequency list once and build the Rust autocomplete
+     * and numeric T9 indexes away from the IME/UI thread. Only one language is active.
      */
     private fun ensureDictionaryLoaded(language: String) {
         if (!RustCore.isAvailable() || language !in setOf("uk", "ru", "en")) return
