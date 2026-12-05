@@ -92,6 +92,22 @@ mod tests {
     fn empty_input_returns_no_suggestions() {
         assert!(rank_candidates("  ", &["hello".to_owned()], 5).is_empty());
     }
+
+    #[test]
+    fn t9_english_mapping_matches_classic_keypad() {
+        assert_eq!(t9_code("hello", "en").as_deref(), Some("43556"));
+    }
+
+    #[test]
+    fn t9_russian_mapping_handles_cyrillic() {
+        assert_eq!(t9_code("привет", "ru").as_deref(), Some("564236"));
+    }
+
+    #[test]
+    fn t9_index_ranks_by_word_frequency() {
+        let index = build_t9_index("hello 100\\nhelp 50\\nworld 90\\n", "en");
+        assert_eq!(index.get("43556").unwrap()[0].word, "hello");
+    }
 }
 
 
@@ -266,7 +282,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_correctNative(
         let active = dictionary_slot()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let Some((loaded_language, dictionary)) = active.as_ref() else {
+        let Some((loaded_language, dictionary, _)) = active.as_ref() else {
             return Ok(String::new());
         };
         if loaded_language != &language {
