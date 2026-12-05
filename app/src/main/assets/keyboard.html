@@ -873,11 +873,12 @@ function press(k) {
     case 'punct-right': typeChar(punctRight); break;
     case 'space':
       if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.commitT9Word(t9Candidates[0]);
-        else A.space(!!cfg.autocorrect && !!cfg.suggestions && !privacyMode, lang);
+        OUT.type((t9Candidates.length ? t9Candidates[0] : '') + ' ');
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
+      } else if (tr.on) {
+        OUT.type(' ');
       } else {
         A.space(!!cfg.autocorrect && !!cfg.suggestions && !privacyMode, lang);
       }
@@ -885,12 +886,12 @@ function press(k) {
       break;
     case 'enter':
       if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.type(t9Candidates[0]);
+        if (t9Candidates.length) OUT.type(t9Candidates[0]);
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
       }
-      A.enter();
+      OUT.enter();
       break;
     case 't9-1':
       t9Sequence = '';
@@ -908,7 +909,7 @@ function press(k) {
 
 function typeChar(c) {
   if (layer === 'abc' && shift) c = c.toUpperCase();
-  A.type(c);
+  OUT.type(c);
   if (shift === 1) { shift = 0; applyCase(); }
   setTimeout(refreshSuggestions, 30);
 }
@@ -917,7 +918,7 @@ function backspaceCurrent() {
     t9Sequence = t9Sequence.slice(0, -1);
     refreshT9Suggestions();
   } else {
-    A.backspace();
+    OUT.backspace();
     setTimeout(refreshSuggestions, 30);
   }
 }
@@ -934,7 +935,7 @@ function showT9TopBar() {
   suggestBar.classList.remove('hidden');
 }
 function refreshT9Suggestions() {
-  if (privacyMode || !cfg.t9Mode || !t9Sequence) {
+  if (tr.on || privacyMode || !cfg.t9Mode || !t9Sequence) {
     t9Candidates = [];
     hideT9TopBar();
     return;
@@ -960,6 +961,12 @@ function switchLanguage(direction) {
   store('lang', lang);
   render();
   A.setLanguage(lang);
+  if (tr.on) {
+    if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
+    store('trTo', tr.to);
+    renderTr();
+    if (tr.buf.trim()) trChanged();
+  }
   refreshSuggestions();
 }
 function setPunctuation(side, value) {
@@ -990,6 +997,14 @@ function scheduleSuggestions() {
   suggestionsTimer = setTimeout(refreshSuggestions, 25);
 }
 function refreshSuggestions() {
+  if (tr.on) {
+    suggestionsRequestId++;
+    t9Candidates = [];
+    hideT9TopBar();
+    suggestBar.classList.add('hidden');
+    suggestBar.innerHTML = '';
+    return;
+  }
   if (privacyMode) {
     suggestionsRequestId++;
     t9Candidates = [];
@@ -1033,7 +1048,8 @@ suggestBar.addEventListener('click', e => {
     const chosenIndex = t9Candidates.indexOf(word);
     if (chosenIndex > 0 && A.recordT9Correction) A.recordT9Correction(t9Sequence, lang, word);
     A.haptic();
-    A.commitT9Word(word);
+    if (tr.on) OUT.type(word + ' ');
+    else A.commitT9Word(word);
     t9Sequence = '';
     t9Candidates = [];
     refreshT9Suggestions();
@@ -1095,6 +1111,7 @@ function updateChip() {
 
 // panel: false | 'clip' | 'set'
 function openPanel(name) {
+  if (name && tr.on) openTr(false);
   panel = name || false;
   keysEl.classList.toggle('hidden', !!panel);
   panelEl.classList.toggle('hidden', panel !== 'clip');
