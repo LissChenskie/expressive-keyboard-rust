@@ -58,3 +58,8 @@ val buildRustCore by tasks.registering(Exec::class) {
 tasks.named("preBuild").configure {
     dependsOn(buildRustCore)
 }
+
+dependencies {
+    // On-device translation. Language models are downloaded once when first needed.
+    implementation("com.google.mlkit:translate:17.0.3")
+}
