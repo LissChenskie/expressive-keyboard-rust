@@ -268,6 +268,12 @@ class KeyboardService : InputMethodService() {
         }
 
         @JavascriptInterface
+        fun t9Suggestions(sequence: String, language: String): String {
+            if (loadedDictionaryLanguage != language) return "[]"
+            return RustCore.t9Suggestions(sequence, language)
+        }
+
+        @JavascriptInterface
         fun suggestions(language: String): String {
             if (loadedDictionaryLanguage != language) return "[]"
             var result = "[]"
