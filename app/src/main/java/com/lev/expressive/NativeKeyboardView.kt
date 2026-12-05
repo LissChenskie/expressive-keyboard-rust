@@ -118,7 +118,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private val repeatDelete = object : Runnable {
         override fun run() {
             if (downId != "bksp" || !repeatBackspace) return
-            listener?.onBackspace()
+            inputBackspace()
             handler.postDelayed(this, 55L)
         }
     }
@@ -680,7 +680,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 longPressHandled = false
                 popupSide = null
                 val topHit = topHits.firstOrNull { it.rect.contains(event.x, event.y) }
-                val panelHit = if (panel == "clipboard" || panel == "emoji") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
+                val panelHit = if (panel == "clipboard" || panel == "emoji" || panel == "translator") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
                 val keyHit = hits.firstOrNull { it.rect.contains(event.x, event.y) }
                 downKind = when { topHit != null -> "toolbar"; panelHit != null -> "panel"; else -> "key" }
                 downId = topHit?.id ?: panelHit?.id ?: keyHit?.id
@@ -690,7 +690,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 if (downId == null) return true
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (downId == "bksp") {
-                    listener?.onBackspace()
+                    inputBackspace()
                     handler.postDelayed({
                         if (downId == "bksp") {
                             repeatBackspace = true
@@ -701,7 +701,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                     handler.postDelayed(longPress, 420L)
                 } else if (downId == "space") {
                     handler.postDelayed({
-                        if (downId == "space" && !languageSwipeHandled) cursorMode = true
+                        if (downId == "space" && !languageSwipeHandled && panel != "translator") cursorMode = true
                     }, 360L)
                 }
                 invalidate()
@@ -748,7 +748,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                             val value = popupOptions[selected]
                             val side = popupSide
                             when {
-                                side == "letter" -> listener?.onText(value)
+                                side == "letter" -> inputText(value)
                                 side?.startsWith("punct:") == true -> listener?.onPunctuationChanged(side.removePrefix("punct:"), value)
                             }
                         }
@@ -767,6 +767,29 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                                     emojiCategories.firstOrNull { it.id == selectedEmojiCategory }?.emojis.orEmpty()
                                 items.getOrNull(index)?.let { listener?.onEmojiSelected(it) }
                             }
+                            id == "translator:from" -> {
+                                translatorFrom = otherLanguage(translatorFrom)
+                                if (translatorFrom == translatorTo) translatorTo = otherLanguage(translatorFrom)
+                                notifyTranslatorLanguagesChanged()
+                            }
+                            id == "translator:to" -> {
+                                translatorTo = otherLanguage(translatorTo)
+                                if (translatorTo == translatorFrom) translatorTo = otherLanguage(translatorTo)
+                                notifyTranslatorLanguagesChanged()
+                            }
+                            id == "translator:swap" -> {
+                                val oldFrom = translatorFrom
+                                translatorFrom = translatorTo
+                                translatorTo = oldFrom
+                                notifyTranslatorLanguagesChanged()
+                            }
+                            id == "translator:clear" -> {
+                                translatorText = ""
+                                translatedText = ""
+                                translatorStatus = "ready"
+                                notifyTranslatorChanged()
+                            }
+                            id == "translator:insert" -> if (translatedText.isNotBlank()) listener?.onTranslationInsert(translatedText)
                             id.startsWith("clip:delete:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardDelete(it) }
                             id.startsWith("clip:paste:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardPaste(it) }
                         }
@@ -778,7 +801,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                             listener?.onToolbarAction(id.substringAfter(":"))
                         }
                     } else if (id == "space" && !languageSwipeHandled && !cursorMode) {
-                        listener?.onSpace()
+                        inputSpace()
                     } else if (id == "space" && languageSwipeHandled) {
                         listener?.onLanguageSwitch(if (event.x < downX) 1 else -1)
                     } else if (id != null && !longPressHandled && id != "bksp") {
@@ -801,11 +824,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         when {
             id.startsWith("letter:") -> {
                 val ch = id.removePrefix("letter:")
-                listener?.onText(if (shifted) ch.uppercase() else ch)
+                inputText(if (shifted) ch.uppercase() else ch)
                 if (shifted && !capsLocked) setShiftState(false)
             }
-            id.startsWith("symbol:") -> listener?.onText(id.removePrefix("symbol:"))
-            id.startsWith("punct:") -> listener?.onText(if (id.endsWith("left")) punctuationLeft else punctuationRight)
+            id.startsWith("symbol:") -> inputText(id.removePrefix("symbol:"))
+            id.startsWith("punct:") -> inputText(if (id.endsWith("left")) punctuationLeft else punctuationRight)
             id.startsWith("layer:") -> setLayer(id.substringAfter(":").toIntOrNull() ?: 0)
             id == "shift" -> {
                 when {
@@ -816,7 +839,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             }
             id == "bksp" -> Unit
             id == "space" -> listener?.onSpace()
-            id == "enter" -> listener?.onEnter()
+            id == "enter" -> {
+                if (panel == "translator" && translatedText.isNotBlank()) listener?.onTranslationInsert(translatedText)
+                else listener?.onEnter()
+            }
             else -> Unit
         }
     }
