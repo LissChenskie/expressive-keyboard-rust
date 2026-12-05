@@ -980,6 +980,7 @@ function switchLanguage(direction) {
   store('lang', lang);
   render();
   A.setLanguage(lang);
+  syncNativeSettings();
   if (tr.on) {
     if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
     store('trTo', tr.to);
@@ -1010,6 +1011,7 @@ function toggleLanguage(language) {
     A.setLanguage(lang);
   }
   renderSettings();
+  syncNativeSettings();
 }
 let suggestionsTimer = 0, suggestionsRequestId = 0;
 function scheduleSuggestions() {
@@ -1286,6 +1288,7 @@ function swapTranslationLanguages() {
   store('trTo', tr.to);
   render();
   A.setLanguage(lang);
+  syncNativeSettings();
   renderTr();
   if (tr.buf.trim()) trChanged();
 }
@@ -1305,6 +1308,7 @@ $('trLangs').addEventListener('click', e => {
   A.haptic();
   tr.to = choice.dataset.translateTo;
   store('trTo', tr.to);
+  syncNativeSettings();
   renderTr();
   if (tr.buf.trim()) trRequest();
 });
