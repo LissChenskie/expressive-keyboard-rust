@@ -21,6 +21,9 @@ internal object RustCore {
     private external fun t9BackspaceNative(): String
     private external fun t9ResetNative(): String
     private external fun t9CurrentSequenceNative(): String
+    private external fun keyboardSymbolRowsNative(layer: Int): String
+    private external fun t9GroupsNative(language: String): String
+    private external fun punctuationOptionsNative(): String
 
     fun loadDictionary(language: String, path: String): Boolean {
         if (!loaded) return false
@@ -67,6 +70,40 @@ internal object RustCore {
         return runCatching { nextLanguageNative(current, JSONArray(enabled).toString(), direction) }
             .getOrDefault(current)
     }
+    fun keyboardSymbolRows(layer: Int): List<String> {
+        val fallback = if (layer == 2) {
+            listOf("~\u0060|•√π÷×¶∆", "£€¥^°={}\\", "%©®™✓[]")
+        } else {
+            listOf("1234567890", "@#\u0024_&-+()/", "*\"':;!?")
+        }
+        if (!loaded) return fallback
+        return runCatching {
+            val json = JSONArray(keyboardSymbolRowsNative(layer.coerceIn(1, 2)))
+            (0 until json.length()).map { json.getString(it) }.takeIf { it.size == 3 } ?: fallback
+        }.getOrDefault(fallback)
+    }
+
+    fun t9Groups(language: String): List<String> {
+        val fallback = when (language) {
+            "ru" -> listOf(".,?!", "АБВГ", "ДЕЁЖЗ", "ИЙКЛ", "МНОП", "РСТУ", "ФХЦЧ", "ШЩЪЫ", "ЬЭЮЯ")
+            "uk" -> listOf(".,?!", "АБВГҐ", "ДЕЄЖЗ", "ИІЇЙ", "КЛМН", "ОПРС", "ТХУФ", "ЦЧШЩ", "ЬЮЯ")
+            else -> listOf(".,?!", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ")
+        }
+        if (!loaded) return fallback
+        return runCatching {
+            val json = JSONArray(t9GroupsNative(language))
+            (0 until json.length()).map { json.getString(it) }.takeIf { it.size == 9 } ?: fallback
+        }.getOrDefault(fallback)
+    }
+
+    fun punctuationOptions(): List<String> {
+        if (!loaded) return listOf(",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\"", "'", "@", "#", "$", "%", "&", "/")
+        return runCatching {
+            val json = JSONArray(punctuationOptionsNative())
+            (0 until json.length()).map { json.getString(it) }
+        }.getOrDefault(listOf(",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\"", "'", "@", "#", "$", "%", "&", "/"))
+    }
+
     fun t9AppendDigit(digit: String): String {
         if (!loaded || digit.length != 1) return t9CurrentSequence()
         return runCatching { t9AppendDigitNative(digit) }.getOrDefault(t9CurrentSequence())
