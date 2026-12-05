@@ -103,7 +103,7 @@ class KeyboardService : InputMethodService() {
 
     private fun currentWordBeforeCursor(): Pair<String, Int>? {
         val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString() ?: return null
-        val match = Regex("[\\p{L}\\p{M}’'ʼ]+$").find(before) ?: return null
+        val match = Regex("[\\p{L}\\p{M}’'ʼ-]+$").find(before) ?: return null
         return match.value to match.value.length
     }
 
@@ -137,8 +137,19 @@ class KeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        lastAutoCorrection = null
+        noAutoCorrectWord = null
         grabClip()
         syncState()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int,
+        candidatesStart: Int, candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        // Keep suggestions in sync when the cursor is moved outside keyboard key taps.
+        js("refreshSuggestions()")
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -226,18 +237,21 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun isSensitiveField(): Boolean {
-        val inputType = currentInputEditorInfo?.inputType ?: return false
+        val inputType = currentInputEditorInfo?.inputType ?: return true
         val inputClass = inputType and InputType.TYPE_MASK_CLASS
         val variation = inputType and InputType.TYPE_MASK_VARIATION
-        val textPassword = inputClass == InputType.TYPE_CLASS_TEXT && (
-            variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+
+        // Original keyboard only predicts in ordinary text fields, never in passwords,
+        // email addresses, URLs, numeric fields or fields explicitly disabling suggestions.
+        if (inputClass != InputType.TYPE_CLASS_TEXT) return true
+        val blockedVariation = variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
             variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
-        )
-        val numberPassword = inputClass == InputType.TYPE_CLASS_NUMBER &&
-            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+            variation == InputType.TYPE_TEXT_VARIATION_URI
         val noSuggestions = (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
-        return textPassword || numberPassword || noSuggestions
+        return blockedVariation || noSuggestions
     }
 
     private fun updateCaps() {
