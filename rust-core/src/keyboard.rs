@@ -60,6 +60,34 @@ impl Language {
     }
 }
 
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct T9Session {
+    sequence: String,
+}
+
+impl T9Session {
+    pub fn push_digit(&mut self, digit: char) -> bool {
+        if !('2'..='9').contains(&digit) || self.sequence.len() >= 32 {
+            return false;
+        }
+        self.sequence.push(digit);
+        true
+    }
+
+    pub fn backspace(&mut self) {
+        self.sequence.pop();
+    }
+
+    pub fn clear(&mut self) {
+        self.sequence.clear();
+    }
+
+    pub fn sequence(&self) -> &str {
+        &self.sequence
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutMode {
     Letters,
@@ -106,6 +134,35 @@ mod tests {
 
     fn enabled(codes: &[&str]) -> Vec<String> {
         codes.iter().map(|code| (*code).to_owned()).collect()
+    }
+
+
+    #[test]
+    fn t9_session_accepts_only_numeric_word_digits() {
+        let mut session = T9Session::default();
+        assert!(session.push_digit('4'));
+        assert!(session.push_digit('3'));
+        assert!(!session.push_digit('1'));
+        assert!(!session.push_digit('0'));
+        assert_eq!(session.sequence(), "43");
+    }
+
+    #[test]
+    fn t9_session_backspace_and_clear() {
+        let mut session = T9Session::default();
+        for digit in "43556".chars() { session.push_digit(digit); }
+        session.backspace();
+        assert_eq!(session.sequence(), "4355");
+        session.clear();
+        assert!(session.sequence().is_empty());
+    }
+
+    #[test]
+    fn t9_session_has_a_bounded_sequence() {
+        let mut session = T9Session::default();
+        for _ in 0..32 { assert!(session.push_digit('2')); }
+        assert!(!session.push_digit('3'));
+        assert_eq!(session.sequence().len(), 32);
     }
 
     #[test]
