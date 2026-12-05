@@ -640,7 +640,10 @@ function render() {
 let lastSig = '', lastShiftDrawn = 0;
 function applyCase() {
   if (layer === 'abc') {
-    keysEl.querySelectorAll('.k.ch').forEach(el => {
+    // Only letter keys participate in case conversion. Punctuation keys also
+    // use the .ch style, but their data-k values are internal IDs such as
+    // "punct-left" and "punct-right", not the characters shown on the key.
+    keysEl.querySelectorAll('.k.ch:not(.punct)').forEach(el => {
       const c = el.dataset.k;
       el.firstChild.nodeValue = shift ? c.toUpperCase() : c;
     });
