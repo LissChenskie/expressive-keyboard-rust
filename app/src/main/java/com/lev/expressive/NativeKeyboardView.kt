@@ -148,7 +148,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private val gap = 5f * density
     private val radius = 10f * density
-    private val punctuation = listOf(",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\"", "'", "@", "#", "$", "%", "&", "/")
+    private val punctuation by lazy { RustCore.punctuationOptions() }
 
     init {
         isFocusable = true
@@ -803,11 +803,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun symbolRow(row: Int): List<KeySpec> {
-        val rows = if (layer == 1) {
-            listOf("1234567890", "@#\$_&-+()/", "*\"':;!?")
-        } else {
-            listOf("~`|•√π÷×¶∆", "£€¥^°={}\\", "%©®™✓[]")
-        }
+        val rows = RustCore.keyboardSymbolRows(layer)
         val result = mutableListOf<KeySpec>()
         if (row == 2) result.add(KeySpec(if (layer == 1) "layer:2" else "layer:1", if (layer == 1) "=\\<" else "?123", 1.5f, KeySpec.Type.FUNCTION))
         rows[row].forEach { ch -> result.add(KeySpec("symbol:$ch", ch.toString())) }
@@ -834,11 +830,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun t9Row(row: Int): List<KeySpec> {
-        val groups = when (languageCode) {
-            "ru" -> listOf(".,?!", "АБВГ", "ДЕЁЖЗ", "ИЙКЛ", "МНОП", "РСТУ", "ФХЦЧ", "ШЩЪЫ", "ЬЭЮЯ")
-            "uk" -> listOf(".,?!", "АБВГҐ", "ДЕЄЖЗ", "ИІЇЙ", "КЛМН", "ОПРС", "ТХУФ", "ЦЧШЩ", "ЬЮЯ")
-            else -> listOf(".,?!", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ")
-        }
+        val groups = RustCore.t9Groups(languageCode)
         return (0..2).map { column ->
             val digit = row * 3 + column + 1
             KeySpec("t9:$digit", digit.toString(), 1f, KeySpec.Type.NORMAL, groups[digit - 1])
