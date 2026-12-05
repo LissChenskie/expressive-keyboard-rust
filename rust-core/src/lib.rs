@@ -45,6 +45,90 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_nextLanguageNative(
     })().unwrap_or_else(|_| "uk".to_owned());
     env.new_string(code).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
 }
+
+static ACTIVE_T9_SESSION: OnceLock<Mutex<keyboard::T9Session>> = OnceLock::new();
+
+fn t9_session_slot() -> &'static Mutex<keyboard::T9Session> {
+    ACTIVE_T9_SESSION.get_or_init(|| Mutex::new(keyboard::T9Session::default()))
+}
+
+/// Append one numeric T9 digit and return the updated sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9AppendDigitNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    digit: JString,
+) -> jstring {
+    let result = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let digit: String = env.get_string(&digit)?.into();
+        let mut session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if digit.chars().count() == 1 {
+            if let Some(ch) = digit.chars().next() {
+                session.push_digit(ch);
+            }
+        }
+        Ok(session.sequence().to_owned())
+    })().unwrap_or_default();
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Remove the last digit from the T9 sequence and return the updated sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9BackspaceNative(
+    env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let result = {
+        let mut session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        session.backspace();
+        session.sequence().to_owned()
+    };
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Clear and return the T9 sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9ResetNative(
+    env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let result = {
+        let mut session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        session.clear();
+        session.sequence().to_owned()
+    };
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Read the current T9 sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9CurrentSequenceNative(
+    env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let result = {
+        let session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        session.sequence().to_owned()
+    };
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
