@@ -55,7 +55,6 @@ class KeyboardService : InputMethodService() {
     // Keep an immediately-applied correction reversible with one Backspace,
     // just like the original keyboard.
     private var lastAutoCorrection: Pair<String, String>? = null
-    private var nativeT9Sequence = ""
     private var noAutoCorrectWord: String? = null
     private var hasSelection = false
     private var translator: Translator? = null
@@ -199,28 +198,28 @@ class KeyboardService : InputMethodService() {
                 else Bridge().space(view.keyboardSettings.autocorrect && view.keyboardSettings.suggestions, view.languageCode)
             }
             override fun onEnter() {
-                if (view.keyboardSettings.t9Mode && !view.privacyMode) nativeT9Enter()
+                if (view.t9InputActive) nativeT9Enter()
                 Bridge().enter()
             }
             override fun onSuggestion(word: String) {
-                if (view.keyboardSettings.t9Mode && !view.privacyMode) nativeT9Choose(word)
+                if (view.t9InputActive) nativeT9Choose(word)
                 else Bridge().acceptSuggestion(word)
             }
             override fun onT9Digit(digit: String) {
                 if (digit == "1") {
-                    nativeT9Sequence = ""
+                    RustCore.t9Reset()
                     view.suggestions = emptyList()
                     view.showSuggestions = false
                     view.suggestionPlaceholder = false
                     Bridge().type(view.punctuationRight)
                 } else if (digit in "2".."9") {
-                    nativeT9Sequence = (nativeT9Sequence + digit).take(32)
+                    RustCore.t9AppendDigit(digit)
                     refreshNativeT9Suggestions()
                 }
             }
             override fun onT9Backspace() {
-                if (nativeT9Sequence.isNotEmpty()) {
-                    nativeT9Sequence = nativeT9Sequence.dropLast(1)
+                if (RustCore.t9CurrentSequence().isNotEmpty()) {
+                    RustCore.t9Backspace()
                     refreshNativeT9Suggestions()
                 } else Bridge().backspace()
             }
@@ -232,7 +231,7 @@ class KeyboardService : InputMethodService() {
                     (0 until saved.length()).map { saved.optString(it) }.filter { it in setOf("uk", "ru", "en") }
                 } catch (_: Exception) { listOf("uk", "ru", "en") }
                 val next = RustCore.nextLanguage(view.languageCode, enabled, direction)
-                nativeT9Sequence = ""
+                RustCore.t9Reset()
                 view.setLanguage(next)
                 prefs.edit().putString("nativeLanguage", next).apply()
                 ensureDictionaryLoaded(next)
@@ -307,6 +306,7 @@ class KeyboardService : InputMethodService() {
                 view.requestLayout()
             }
             override fun onSettingsChanged(settings: NativeKeyboardSettings) {
+                RustCore.t9Reset()
                 saveNativeSettings(settings)
                 if (!settings.suggestions) {
                     view.suggestions = emptyList()
@@ -596,7 +596,7 @@ class KeyboardService : InputMethodService() {
     }
     private fun refreshNativeT9Suggestions() {
         val view = nativeKeyboard ?: return
-        val sequence = nativeT9Sequence
+        val sequence = RustCore.t9CurrentSequence()
         val language = view.languageCode
         if (sequence.isEmpty()) {
             view.suggestions = emptyList()
@@ -619,7 +619,7 @@ class KeyboardService : InputMethodService() {
                 emptyList()
             }
             main.post {
-                if (nativeKeyboard === view && nativeT9Sequence == sequence && view.languageCode == language) {
+                if (nativeKeyboard === view && RustCore.t9CurrentSequence() == sequence && view.languageCode == language) {
                     view.suggestions = result
                     view.showSuggestions = true
                     view.suggestionPlaceholder = result.isEmpty()
@@ -629,7 +629,7 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun resetNativeT9() {
-        nativeT9Sequence = ""
+        RustCore.t9Reset()
         nativeKeyboard?.suggestions = emptyList()
         nativeKeyboard?.showSuggestions = false
         nativeKeyboard?.suggestionPlaceholder = false
@@ -672,7 +672,7 @@ class KeyboardService : InputMethodService() {
             view.suggestions = emptyList()
             view.showSuggestions = false
             view.suggestionPlaceholder = false
-            nativeT9Sequence = ""
+            RustCore.t9Reset()
             return
         }
         if (view.translatorPanelOpen) {
