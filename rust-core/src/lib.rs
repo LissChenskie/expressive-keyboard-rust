@@ -2,6 +2,8 @@ use jni::objects::{JObject, JString};
 use jni::sys::{jboolean, jstring};
 use jni::JNIEnv;
 use serde::Serialize;
+use std::collections::HashMap;
+use std::fs;
 use std::sync::{Mutex, OnceLock};
 use symspell::{SymSpell, UnicodeStringStrategy, Verbosity};
 
@@ -100,7 +102,59 @@ struct NativeSuggestion {
     frequency: i64,
 }
 
-type ActiveDictionary = (String, SymSpell<UnicodeStringStrategy>);
+#[derive(Debug, Clone, Serialize)]
+struct T9Candidate {
+    word: String,
+    frequency: i64,
+}
+
+type T9Index = HashMap<String, Vec<T9Candidate>>;
+type ActiveDictionary = (String, SymSpell<UnicodeStringStrategy>, T9Index);
+
+fn t9_digit(ch: char, language: &str) -> Option<char> {
+    let c = ch.to_lowercase().next()?;
+    let groups: &[(&str, char)] = if language == "ru" {
+        &[
+            ("абвг", '2'), ("деёжз", '3'), ("ийкл", '4'), ("мноп", '5'),
+            ("рсту", '6'), ("фхцч", '7'), ("шщъы", '8'), ("ьэюя", '9'),
+        ]
+    } else {
+        &[
+            ("abc", '2'), ("def", '3'), ("ghi", '4'), ("jkl", '5'),
+            ("mno", '6'), ("pqrs", '7'), ("tuv", '8'), ("wxyz", '9'),
+        ]
+    };
+    groups.iter().find_map(|(letters, digit)| letters.contains(c).then_some(*digit))
+}
+
+fn t9_code(word: &str, language: &str) -> Option<String> {
+    let mut result = String::with_capacity(word.len());
+    for ch in word.chars() {
+        result.push(t9_digit(ch, language)?);
+    }
+    (!result.is_empty()).then_some(result)
+}
+
+fn build_t9_index(contents: &str, language: &str) -> T9Index {
+    let mut index: T9Index = HashMap::new();
+    for line in contents.lines() {
+        let mut fields = line.split_whitespace();
+        let Some(word) = fields.next() else { continue };
+        let Some(count) = fields.next().and_then(|v| v.parse::<i64>().ok()) else { continue };
+        if let Some(code) = t9_code(word, language) {
+            index.entry(code).or_default().push(T9Candidate {
+                word: word.to_owned(),
+                frequency: count,
+            });
+        }
+    }
+    for candidates in index.values_mut() {
+        candidates.sort_by(|a, b| b.frequency.cmp(&a.frequency).then_with(|| a.word.cmp(&b.word)));
+        candidates.dedup_by(|a, b| a.word.eq_ignore_ascii_case(&b.word));
+        candidates.truncate(12);
+    }
+    index
+}
 static ACTIVE_DICTIONARY: OnceLock<Mutex<Option<ActiveDictionary>>> = OnceLock::new();
 
 fn dictionary_slot() -> &'static Mutex<Option<ActiveDictionary>> {
@@ -124,6 +178,8 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_loadDictionaryNative(
             return Ok(false);
         }
 
+        let contents = fs::read_to_string(&path)?;
+        let t9_index = build_t9_index(&contents, &language);
         let mut dictionary: SymSpell<UnicodeStringStrategy> = SymSpell::default();
         if !dictionary.load_dictionary(&path, 0, 1, " ") {
             return Ok(false);
@@ -132,7 +188,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_loadDictionaryNative(
         let mut active = dictionary_slot()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *active = Some((language, dictionary));
+        *active = Some((language, dictionary, t9_index));
         Ok(true)
     })();
 
@@ -158,7 +214,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_suggestNative(
         let active = dictionary_slot()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let Some((loaded_language, dictionary)) = active.as_ref() else {
+        let Some((loaded_language, dictionary, _)) = active.as_ref() else {
             return Ok("[]".to_owned());
         };
         if loaded_language != &language {
@@ -243,3 +299,41 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_correctNative(
         .map(|value| value.into_raw())
         .unwrap_or(std::ptr::null_mut())
 }
+
+
+/// Return T9 candidates for a numeric key sequence (2-9).
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9SuggestionsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    sequence: JString,
+    language: JString,
+) -> jstring {
+    let json = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let sequence: String = env.get_string(&sequence)?.into();
+        let language: String = env.get_string(&language)?.into();
+        if sequence.len() < 2 || !sequence.chars().all(|c| ('2'..='9').contains(&c)) {
+            return Ok("[]".to_owned());
+        }
+
+        let active = dictionary_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some((loaded_language, _, index)) = active.as_ref() else {
+            return Ok("[]".to_owned());
+        };
+        if loaded_language != &language {
+            return Ok("[]".to_owned());
+        }
+        let words: Vec<String> = index
+            .get(&sequence)
+            .map(|items| items.iter().take(3).map(|item| item.word.clone()).collect())
+            .unwrap_or_default();
+        Ok(serde_json::to_string(&words)?)
+    })().unwrap_or_else(|_| "[]".to_owned());
+
+    env.new_string(json)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
