@@ -1,7 +1,9 @@
 use jni::objects::{JObject, JString};
-use jni::sys::jstring;
+use jni::sys::{jboolean, jstring};
 use jni::JNIEnv;
 use serde::Serialize;
+use std::sync::{Mutex, OnceLock};
+use symspell::{SymSpell, UnicodeStringStrategy, Verbosity};
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Candidate {
@@ -88,4 +90,156 @@ mod tests {
     fn empty_input_returns_no_suggestions() {
         assert!(rank_candidates("  ", &["hello".to_owned()], 5).is_empty());
     }
+}
+
+
+#[derive(Debug, Serialize)]
+struct NativeSuggestion {
+    word: String,
+    distance: i64,
+    frequency: i64,
+}
+
+type ActiveDictionary = (String, SymSpell<UnicodeStringStrategy>);
+static ACTIVE_DICTIONARY: OnceLock<Mutex<Option<ActiveDictionary>>> = OnceLock::new();
+
+fn dictionary_slot() -> &'static Mutex<Option<ActiveDictionary>> {
+    ACTIVE_DICTIONARY.get_or_init(|| Mutex::new(None))
+}
+
+/// Load one language dictionary. Only one language is kept in memory at a time
+/// because this keyboard targets low-memory Android devices.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_loadDictionaryNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    language: JString,
+    path: JString,
+) -> jboolean {
+    let loaded = (|| -> Result<bool, Box<dyn std::error::Error>> {
+        let language: String = env.get_string(&language)?.into();
+        let path: String = env.get_string(&path)?.into();
+
+        if language != "ru" && language != "en" {
+            return Ok(false);
+        }
+
+        let mut dictionary: SymSpell<UnicodeStringStrategy> = SymSpell::default();
+        if !dictionary.load_dictionary(&path, 0, 1, " ") {
+            return Ok(false);
+        }
+
+        let mut active = dictionary_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *active = Some((language, dictionary));
+        Ok(true)
+    })();
+
+    if matches!(loaded, Ok(true)) { 1 } else { 0 }
+}
+
+/// Return word completions/corrections for the current token.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_suggestNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    input: JString,
+    language: JString,
+) -> jstring {
+    let json = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let input: String = env.get_string(&input)?.into();
+        let language: String = env.get_string(&language)?.into();
+        let needle = input.trim().to_lowercase();
+        if needle.chars().count() < 2 || !needle.chars().all(char::is_alphabetic) {
+            return Ok("[]".to_owned());
+        }
+
+        let active = dictionary_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some((loaded_language, dictionary)) = active.as_ref() else {
+            return Ok("[]".to_owned());
+        };
+        if loaded_language != &language {
+            return Ok("[]".to_owned());
+        }
+
+        let mut matches = dictionary.lookup(&needle, Verbosity::All, 2);
+        matches.retain(|item| !item.term.eq_ignore_ascii_case(&needle));
+        matches.sort_by(|a, b| {
+            a.distance.cmp(&b.distance)
+                .then_with(|| b.count.cmp(&a.count))
+                .then_with(|| a.term.cmp(&b.term))
+        });
+        matches.dedup_by(|a, b| a.term.eq_ignore_ascii_case(&b.term));
+        let result: Vec<NativeSuggestion> = matches
+            .into_iter()
+            .take(3)
+            .map(|item| NativeSuggestion {
+                word: item.term,
+                distance: item.distance,
+                frequency: item.count,
+            })
+            .collect();
+        Ok(serde_json::to_string(&result)?)
+    })().unwrap_or_else(|_| "[]".to_owned());
+
+    env.new_string(json)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Conservative autocorrection: only change an unknown word when SymSpell
+/// finds an unambiguous one-edit match. The caller handles editor context.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_correctNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    input: JString,
+    language: JString,
+) -> jstring {
+    let corrected = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let input: String = env.get_string(&input)?.into();
+        let language: String = env.get_string(&language)?.into();
+        let needle = input.trim().to_lowercase();
+        if needle.chars().count() < 4 || !needle.chars().all(char::is_alphabetic) {
+            return Ok(String::new());
+        }
+
+        let active = dictionary_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some((loaded_language, dictionary)) = active.as_ref() else {
+            return Ok(String::new());
+        };
+        if loaded_language != &language {
+            return Ok(String::new());
+        }
+
+        let mut matches = dictionary.lookup(&needle, Verbosity::Top, 2);
+        matches.sort_by(|a, b| {
+            a.distance.cmp(&b.distance)
+                .then_with(|| b.count.cmp(&a.count))
+        });
+        let Some(best) = matches.first() else {
+            return Ok(String::new());
+        };
+        if best.distance != 1 || best.term.eq_ignore_ascii_case(&needle) {
+            return Ok(String::new());
+        }
+
+        let mut result = best.term.clone();
+        if input.chars().next().is_some_and(char::is_uppercase) {
+            let mut chars = result.chars();
+            if let Some(first) = chars.next() {
+                result = first.to_uppercase().collect::<String>() + chars.as_str();
+            }
+        }
+        Ok(result)
+    })().unwrap_or_default();
+
+    env.new_string(corrected)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }
