@@ -26,12 +26,13 @@ internal object RustCore {
     }
 
     fun suggestions(input: String, language: String): String {
-        if (!loaded || input.length < 2) return "[]"
-        return runCatching { suggestNative(input, language) }.getOrDefault("[]")
+        if (!loaded || input.isBlank()) return """{"input":"","list":[],"fix":null}"""
+        return runCatching { suggestNative(input, language) }
+            .getOrDefault("""{"input":"","list":[],"fix":null}""")
     }
 
     fun correct(input: String, language: String): String {
-        if (!loaded || input.length < 4) return ""
+        if (!loaded || input.isBlank()) return ""
         return runCatching { correctNative(input, language) }.getOrDefault("")
     }
 
