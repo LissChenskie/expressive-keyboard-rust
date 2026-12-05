@@ -510,7 +510,8 @@ function defaultTranslationTarget(source) {
 }
 const tr = {
   on: false, buf: '', to: defaultTranslationTarget(lang), id: 0,
-  out: '', outFor: null, status: '', timer: 0, req: {}, wantCommit: false
+  out: '', outFor: null, status: '', timer: 0, req: {}, wantCommit: false,
+  previousLayer: 'abc'
 };
 try {
   const savedTarget = store('trTo');
@@ -1118,6 +1119,8 @@ function openTr(on) {
 
   if (on) {
     if (panel) openPanel(false);
+    tr.previousLayer = layer;
+    layer = 'abc';
     tr.buf = '';
     tr.out = '';
     tr.outFor = null;
@@ -1125,6 +1128,7 @@ function openTr(on) {
     if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
     store('trTo', tr.to);
   } else {
+    layer = tr.previousLayer || 'abc';
     tr.buf = '';
     tr.out = '';
     tr.outFor = null;
