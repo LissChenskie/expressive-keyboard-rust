@@ -429,6 +429,7 @@ if (!PUNCTUATION.includes(punctLeft)) punctLeft = ',';
 if (!PUNCTUATION.includes(punctRight)) punctRight = '.';
 let t9Sequence = '';
 let t9Candidates = [];
+let privacyMode = false;
 let layer = 'abc';          // abc | sym | sym2
 let shift = 0;              // 0 выкл, 1 одна буква, 2 caps lock
 let lastShift = 0;
@@ -452,7 +453,7 @@ function key(k, label, cls = '', extra = '') {
 
 function render() {
   const languageLabel = LANGUAGE_NAMES[lang] || lang.toUpperCase();
-  if (cfg.t9Mode && layer === 'abc') {
+  if (cfg.t9Mode && layer === 'abc' && !privacyMode) {
     const t9Rows = [
       [key('t9-1', '<b>1</b><small>.,?!</small>', 'ch t9-key', 'data-punct="right"'),
        key('t9-2', '<b>2</b><small>ABC</small>', 'ch t9-key'),
@@ -637,7 +638,8 @@ function openPunctPicker(el) {
   ).join('');
   const r = el.getBoundingClientRect();
   const width = 6 * 34 + 5 * 4 + 14;
-  const height = 3 * 34 + 2 * 4 + 14;
+  const popupRows = Math.ceil(PUNCTUATION.length / 6);
+  const height = popupRows * 34 + (popupRows - 1) * 4 + 14;
   const left = Math.max(4, Math.min(innerWidth - width - 4, r.left + r.width / 2 - width / 2));
   const top = r.top - height - 7 >= 4 ? r.top - height - 7 : Math.min(innerHeight - height - 4, r.bottom + 7);
   punctPopup.style.left = left + 'px';
@@ -664,6 +666,7 @@ function nearestKey(x, y, row) {
 // клавиатура спряталась посреди нажатия — гасим всё (иначе ⌫ стирает бесконечно)
 function releaseAll() {
   pv.classList.remove('show'); pvKey = null;
+  closePunctPicker();
   if (typeof stopEmoBksp === 'function') stopEmoBksp();
   for (const s of active.values()) { clearTimeout(s.t); clearInterval(s.r); s.el.classList.remove('down', 'pop'); }
   active.clear();
@@ -727,25 +730,29 @@ function press(k) {
     case 'punct-left': typeChar(punctLeft); break;
     case 'punct-right': typeChar(punctRight); break;
     case 'space':
-      if (cfg.t9Mode && t9Sequence && t9Candidates.length) {
-        A.type(t9Candidates[0]);
+      if (cfg.t9Mode && t9Sequence) {
+        if (t9Candidates.length) A.type(t9Candidates[0]);
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
       }
-      A.space(!!cfg.autocorrect, lang);
+      A.space(!!cfg.autocorrect && !privacyMode, lang);
       setTimeout(refreshSuggestions, 80);
       break;
     case 'enter':
-      if (cfg.t9Mode && t9Sequence && t9Candidates.length) {
-        A.type(t9Candidates[0]);
+      if (cfg.t9Mode && t9Sequence) {
+        if (t9Candidates.length) A.type(t9Candidates[0]);
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
       }
       A.enter();
       break;
-    case 't9-1': typeChar(punctRight); break;
+    case 't9-1':
+      t9Sequence = '';
+      t9Candidates = [];
+      typeChar(punctRight);
+      break;
     case 't9-2': case 't9-3': case 't9-4': case 't9-5':
     case 't9-6': case 't9-7': case 't9-8': case 't9-9':
       t9Sequence += k.slice(-1);
@@ -771,6 +778,12 @@ function backspaceCurrent() {
   }
 }
 function refreshT9Suggestions() {
+  if (privacyMode) {
+    t9Candidates = [];
+    suggestBar.innerHTML = '';
+    suggestBar.classList.add('hidden');
+    return;
+  }
   if (!cfg.t9Mode || !t9Sequence) {
     t9Candidates = [];
     if (cfg.t9Mode) {
@@ -833,6 +846,7 @@ function scheduleSuggestions() {
   suggestionsTimer = setTimeout(refreshSuggestions, 75);
 }
 function refreshSuggestions() {
+  if (privacyMode) { suggestBar.classList.add('hidden'); return; }
   if (cfg.t9Mode) { refreshT9Suggestions(); return; }
   if (!suggestBar || !cfg.autocorrect || !A.suggestions) {
     suggestBar?.classList.add('hidden');
@@ -868,6 +882,11 @@ suggestBar.addEventListener('click', e => {
 });
 function onDictionaryReady(language) {
   if (language === lang) refreshSuggestions();
+}
+function setPrivacyMode(on) {
+  privacyMode = !!on;
+  if (privacyMode) suggestBar.classList.add('hidden');
+  else refreshSuggestions();
 }
 
 // ---------- буфер обмена ----------
