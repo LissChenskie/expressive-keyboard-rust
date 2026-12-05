@@ -25,6 +25,43 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardRowsNative(
     env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
 }
 
+/// Return the requested symbol layer as a JSON array of rows.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardSymbolRowsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    layer: jint,
+) -> jstring {
+    let rows = keyboard::symbol_rows(layer.clamp(1, 2) as u8);
+    let json = serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Return T9 letter groups for the selected language as a JSON array.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9GroupsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    language: JString,
+) -> jstring {
+    let json = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let language: String = env.get_string(&language)?.into();
+        Ok(serde_json::to_string(&keyboard::t9_groups(&language))?)
+    })().unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Return the canonical list of punctuation alternatives as JSON.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_punctuationOptionsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let json = serde_json::to_string(keyboard::punctuation_options())
+        .unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
 /// Select the next enabled language in the requested direction.
 #[no_mangle]
 pub extern "system" fn Java_com_lev_expressive_RustCore_nextLanguageNative(
