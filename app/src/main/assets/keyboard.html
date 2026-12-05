@@ -483,7 +483,7 @@ const SYM2 = ['~`|•√π÷×¶∆', '£€¥^°={}\\', '%©®™✓[]'];
 const ALT  = { 'е': 'ё', 'ь': 'ъ' };   // долгое нажатие
 const LANGUAGE_NAMES = { uk: 'Українська', ru: 'Русский', en: 'English' };
 const LANGUAGE_ORDER = ['uk', 'ru', 'en'];
-const PUNCTUATION = [",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", ", "<", ">"]", "\"", "'", "@", "#", "$", "%", "&", "/"];
+const PUNCTUATION = [",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\"", "'", "@", "#", "$", "%", "&", "/"];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
