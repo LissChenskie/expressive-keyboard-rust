@@ -1,3 +1,5 @@
+mod keyboard;
+
 use jni::objects::{JObject, JString};
 use jni::sys::{jboolean, jstring};
 use jni::JNIEnv;
