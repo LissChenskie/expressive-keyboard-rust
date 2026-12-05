@@ -39,10 +39,19 @@ impl Language {
     /// Cycle through enabled languages, starting after the currently selected
     /// language. Disabled and unknown language codes are ignored.
     pub fn next_enabled(self, enabled: &[String]) -> Self {
-        let ordered = [Self::English, Self::Russian, Self::Ukrainian];
-        let start = ordered.iter().position(|item| *item == self).unwrap_or(0);
-        for offset in 1..=ordered.len() {
-            let candidate = ordered[(start + offset) % ordered.len()];
+        self.next_enabled_direction(enabled, 1)
+    }
+
+    /// Cycle through enabled languages in the original UI order: Ukrainian, Russian, English.
+    /// A negative direction moves backwards; a zero direction preserves the current language.
+    pub fn next_enabled_direction(self, enabled: &[String], direction: i32) -> Self {
+        if direction == 0 { return self; }
+        let ordered = [Self::Ukrainian, Self::Russian, Self::English];
+        let start = ordered.iter().position(|item| *item == self).unwrap_or(0) as i32;
+        let direction = direction.signum();
+        for offset in 1..=ordered.len() as i32 {
+            let index = (start + offset * direction).rem_euclid(ordered.len() as i32) as usize;
+            let candidate = ordered[index];
             if enabled.iter().any(|code| code == candidate.code()) {
                 return candidate;
             }
@@ -126,6 +135,17 @@ mod tests {
         );
     }
 
+    #[test]
+    fn language_cycle_moves_backward_in_original_order() {
+        assert_eq!(
+            Language::Ukrainian.next_enabled_direction(&enabled(&["uk", "ru", "en"]), -1),
+            Language::English
+        );
+        assert_eq!(
+            Language::English.next_enabled_direction(&enabled(&["uk", "ru", "en"]), -1),
+            Language::Russian
+        );
+    }
     #[test]
     fn language_cycle_keeps_current_when_none_are_enabled() {
         assert_eq!(
