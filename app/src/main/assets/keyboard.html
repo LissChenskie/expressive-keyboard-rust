@@ -156,9 +156,127 @@ svg{width:22px;height:22px;display:block}
 
 @keyframes pop{from{transform:scale(.7);opacity:0}}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+
+/* ================= фон: своё фото или цветные пятна ================= */
+body{background:transparent}
+#bg{position:fixed;inset:0;z-index:-1;background:var(--bg) center/cover no-repeat;transition:background-color .3s}
+#bg::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:0;transition:opacity .3s}
+body.hasbg #bg::after{opacity:.28}
+body.hasbg.st-matte #bg::after{opacity:.18}
+body.hasbg.st-glass #bg::after{opacity:.08}
+.blob{position:absolute;border-radius:50%;filter:blur(30px);opacity:0;transition:opacity .6s}
+body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
+.b1{width:260px;height:200px;left:-60px;top:-40px;background:var(--accent);animation:drift1 18s ease-in-out infinite alternate}
+.b2{width:240px;height:220px;right:-50px;top:60px;background:var(--press);animation:drift2 22s ease-in-out infinite alternate}
+.b3{width:220px;height:180px;left:30%;bottom:-70px;background:var(--fn);animation:drift3 26s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(120px,60px) scale(1.2)}}
+@keyframes drift2{to{transform:translate(-140px,40px) scale(.85)}}
+@keyframes drift3{to{transform:translate(-90px,-50px) scale(1.25)}}
+
+/* ================= превью буквы над пальцем ================= */
+#pv{position:fixed;z-index:10;pointer-events:none;display:grid;place-items:center;
+  height:58px;border-radius:20px;font-size:30px;font-weight:500;
+  background:var(--accent);color:var(--onAccent);box-shadow:0 8px 24px rgba(0,0,0,.18);
+  opacity:0;transform:translateY(14px) scale(.4);transform-origin:50% 100%;
+  transition:opacity .12s,transform .45s var(--spring),border-radius .45s var(--spring)}
+#pv.show{opacity:1;transform:none;border-radius:24px}
+
+/* ================= анимации M3 Expressive ================= */
+#keys.cascade .row{animation:rowIn .5s var(--spring) backwards}
+#keys.cascade .row:nth-child(2){animation-delay:.03s}
+#keys.cascade .row:nth-child(3){animation-delay:.06s}
+#keys.cascade .row:nth-child(4){animation-delay:.09s}
+@keyframes rowIn{from{opacity:0;transform:translateY(10px) scale(.94)}}
+.k svg{transition:transform .45s var(--spring)}
+.k.down svg{transform:scale(.82)}
+.k[data-k="bksp"].down svg{transform:translateX(-4px) scale(.9)}
+.enter.down svg{transform:translateX(3px) scale(.9)}
+.k.bump svg{animation:bump .5s var(--spring)}
+@keyframes bump{30%{transform:translateY(-4px) scale(1.15)}}
+.space span{transition:opacity .2s,transform .45s var(--spring)}
+.space.down span{transform:scale(.9)}
+.space.swap span{animation:swap .5s var(--spring)}
+@keyframes swap{from{opacity:0;transform:translateY(8px)}}
+.k.down.space{transform:scaleX(.97) scaleY(.88)}
+.ib svg{transition:transform .5s var(--spring)}
+.ib.on svg{transform:rotate(-12deg) scale(1.08)}
+#clipPanel,#emoPanel,#setPanel{animation:panelIn .5s var(--spring)}
+@keyframes panelIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+#setPanel>*{animation:pop .55s var(--spring) backwards}
+#setPanel>*:nth-child(2){animation-delay:.02s}#setPanel>*:nth-child(4){animation-delay:.04s}
+#setPanel>*:nth-child(6){animation-delay:.06s}#setPanel>*:nth-child(8){animation-delay:.08s}
+#setPanel>*:nth-child(10){animation-delay:.1s}
+
+/* ================= стиль: Матовый (M3 + стекло) ================= */
+.st-matte .k,.st-matte .ib,.st-matte .chip,.st-matte .card,.st-matte .seg div,.st-matte .fc,
+.st-matte #emoBar,.st-matte .tb,.st-matte .bgb,.st-matte .stc{
+  background:color-mix(in srgb,var(--key) 52%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 30%,transparent),0 2px 8px rgba(0,0,0,.06)}
+.st-matte .fn,.st-matte .ib,.st-matte .tb,.st-matte .eb{background:color-mix(in srgb,var(--fn) 62%,transparent)}
+.st-matte .k.down,.st-matte .card:active{background:color-mix(in srgb,var(--press) 78%,transparent)}
+.st-matte .k.pop,.st-matte .enter,.st-matte .shift.on,.st-matte .ib.on,.st-matte .seg div.sel,.st-matte .fc.sel,.st-matte .stc.sel{
+  background:color-mix(in srgb,var(--accent) 88%,transparent)}
+.st-matte .sb .cookie{fill:color-mix(in srgb,var(--fn) 70%,transparent)}
+.st-matte .sb.on .cookie{fill:var(--accent)}
+
+/* ================= стиль: Liquid Glass ================= */
+.st-glass{--gl:rgba(255,255,255,.16);--gl2:rgba(255,255,255,.04);--edge:rgba(255,255,255,.55)}
+/* тёмное стекло: затемняем, чтобы светлые буквы читались на любом фото */
+.st-glass.dark{--gl:rgba(18,16,28,.42);--gl2:rgba(18,16,28,.22);--edge:rgba(255,255,255,.35)}
+.st-glass.dark .k.down{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(18,16,28,.2))}
+.st-glass .k,.st-glass .ib,.st-glass .chip,.st-glass .card,.st-glass .seg div,.st-glass .fc,
+.st-glass #emoBar,.st-glass .tb,.st-glass .eb,.st-glass .bgb,.st-glass .stc{
+  background:linear-gradient(160deg,var(--gl),var(--gl2));color:var(--keyText);
+  -webkit-backdrop-filter:blur(8px) saturate(1.9) brightness(1.08);backdrop-filter:blur(8px) saturate(1.9) brightness(1.08);
+  box-shadow:inset 0 1.5px 1px var(--edge),inset 0 -1px 1px rgba(255,255,255,.18),
+    inset 0 0 0 1px rgba(255,255,255,.16),0 6px 16px rgba(0,0,0,.14);
+  text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.st-glass .k{border-radius:15px}
+.st-glass .enter{border-radius:20px}
+.st-glass .space,.st-glass .shift.on{border-radius:999px}
+.st-glass .k::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.35),transparent 55%);opacity:.7;
+  transition:opacity .3s}
+.st-glass .k.down{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.1));
+  transform:scale(1.12);border-radius:20px;
+  -webkit-backdrop-filter:blur(3px) saturate(2.4) brightness(1.2);backdrop-filter:blur(3px) saturate(2.4) brightness(1.2)}
+.st-glass .k.down::before{opacity:1}
+.st-glass .k.down.space{transform:scaleX(1.03) scaleY(1.1)}
+.st-glass .enter,.st-glass .shift.on,.st-glass .ib.on,.st-glass .seg div.sel,.st-glass .fc.sel,.st-glass .stc.sel,.st-glass .k.pop{
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 75%,transparent),color-mix(in srgb,var(--accent) 45%,transparent));
+  color:var(--onAccent);text-shadow:none}
+.st-glass .sb .cookie{fill:rgba(255,255,255,.2);stroke:rgba(255,255,255,.5);stroke-width:1}
+.st-glass .sb.on .cookie{fill:var(--accent)}
+.st-glass #pv{background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.12));color:var(--keyText);
+  -webkit-backdrop-filter:blur(10px) saturate(2);backdrop-filter:blur(10px) saturate(2);
+  box-shadow:inset 0 1.5px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.2),0 10px 28px rgba(0,0,0,.2)}
+.st-glass .card:active,.st-glass .fc:active{transform:scale(1.04)}
+
+/* ================= настройки: стиль и фон ================= */
+.stl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stc{position:relative;height:74px;border-radius:18px;background:var(--key);overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8px;
+  font-size:12px;font-weight:600;transition:border-radius .5s var(--spring),transform .4s var(--spring),background .2s,color .2s}
+.stc:active{transform:scale(.94)}
+.stc.sel{background:var(--accent);color:var(--onAccent);border-radius:28px}
+.stc i{position:absolute;top:10px;width:34px;height:26px;border-radius:9px;font-style:normal}
+.stc .m{background:var(--fn)}
+.stc .t{background:linear-gradient(135deg,var(--accent),var(--press));}
+.stc .t::after{content:"";position:absolute;inset:4px 6px;border-radius:7px;background:rgba(255,255,255,.45);backdrop-filter:blur(2px)}
+.stc .g{background:linear-gradient(135deg,var(--accent),var(--fn))}
+.stc .g::after{content:"";position:absolute;inset:3px 5px;border-radius:8px;
+  background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.08));box-shadow:inset 0 1px 1px #fff}
+.bgr{display:flex;gap:6px}
+.bgb{flex:1;height:44px;border-radius:22px;background:var(--fn);color:var(--fnText);display:flex;align-items:center;
+  justify-content:center;gap:8px;font-size:14px;font-weight:600;transition:transform .4s var(--spring),border-radius .4s var(--spring)}
+.bgb:active{transform:scale(.94);border-radius:12px}
+.bgb svg{width:18px;height:18px}
 </style>
 </head>
 <body>
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div id="pv"></div>
 
 <div id="top">
   <div class="ib" id="clipBtn"></div>
@@ -175,6 +293,8 @@ svg{width:22px;height:22px;display:block}
 </div>
 
 <div id="setPanel" class="hidden">
+  <div class="sec">Стиль</div><div class="stl" id="styles"></div>
+  <div class="sec">Фон</div><div class="bgr" id="bgRow"></div>
   <div class="sec">Цвет</div><div class="sw" id="swatches"></div>
   <div class="sec">Тема</div><div class="seg" id="modeSeg"></div>
   <div class="sec">Шрифт</div><div class="fonts" id="fonts"></div>
@@ -187,6 +307,21 @@ svg{width:22px;height:22px;display:block}
 
 <script src="emoji.js"></script>
 <script>
+// ---------- пружины: считаем настоящую физику и превращаем в CSS-кривую ----------
+(function () {
+  if (!CSS.supports('transition-timing-function', 'linear(0, 1)')) return;
+  const damping = 0.55, stiffness = 520;          // как "spatial" пружины в Material 3 Expressive
+  const w0 = Math.sqrt(stiffness), wd = w0 * Math.sqrt(1 - damping * damping);
+  const T = -Math.log(0.002) / (damping * w0);    // время, пока пружина не успокоится
+  const pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = T * i / 60;
+    const x = 1 - Math.exp(-damping * w0 * t) * (Math.cos(wd * t) + damping * w0 / wd * Math.sin(wd * t));
+    pts.push(i === 60 ? 1 : +x.toFixed(4));
+  }
+  document.documentElement.style.setProperty('--spring', `linear(${pts.join(',')})`);
+})();
+
 // ---------- связь с Android (а в браузере — заглушка для превью) ----------
 const A = window.Android || (() => {
   let clips = ['Привет! Это пример текста из буфера', 'https://example.com', 'Встреча в 15:00 у главного входа'];
@@ -283,9 +418,17 @@ function render() {
      + key('enter', ENTER[enterKind] || ENTER.enter, 'enter w15')
      + '</div>';
   keysEl.innerHTML = h;
+  // смена раскладки/языка — ряды "въезжают" на пружине
+  const sig = layer + lang;
+  if (sig !== lastSig) {
+    keysEl.classList.remove('cascade'); void keysEl.offsetWidth; keysEl.classList.add('cascade');
+    if (lastSig && lastSig.slice(-2) !== lang) keysEl.querySelector('.space').classList.add('swap');
+    lastSig = sig;
+  }
   applyCase();
 }
 
+let lastSig = '', lastShiftDrawn = 0;
 function applyCase() {
   if (layer === 'abc') {
     keysEl.querySelectorAll('.k.ch').forEach(el => {
@@ -298,6 +441,8 @@ function applyCase() {
     s.classList.toggle('on', shift > 0);
     s.classList.toggle('lock', shift === 2);
     s.innerHTML = shift ? ICON.shiftOn : ICON.shift;
+    if (shift !== lastShiftDrawn) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+    lastShiftDrawn = shift;
   }
 }
 
@@ -310,6 +455,7 @@ keysEl.addEventListener('pointerdown', e => {
   if (!el) return;
   e.preventDefault();
   el.classList.add('down');
+  if (el.classList.contains('ch')) showPreview(el);
   A.haptic();
   const s = { el, k: el.dataset.k, t: 0, r: 0, done: false, at: performance.now() };
   active.set(e.pointerId, s);
@@ -322,6 +468,7 @@ keysEl.addEventListener('pointerdown', e => {
       s.done = true;
       A.haptic();
       el.classList.add('pop');
+      if (el.dataset.alt && pvKey === el) pv.textContent = shift ? el.dataset.alt.toUpperCase() : el.dataset.alt;
       if (el.dataset.alt) typeChar(el.dataset.alt);
       else if (el.dataset.long === 'ime') A.switchIme();
     }, 400);
@@ -335,6 +482,26 @@ function rowAt(y) {
   return [...keysEl.querySelectorAll('.row')].find(r => {
     const b = r.getBoundingClientRect(); return y >= b.top && y <= b.bottom;
   }) || null;
+}
+
+// ---------- превью буквы над пальцем ----------
+const pv = $('pv');
+let pvKey = null, pvT = 0;
+function showPreview(el) {
+  const r = el.getBoundingClientRect();
+  const w = Math.max(46, r.width * 1.35);
+  pv.textContent = el.firstChild.nodeValue;
+  pv.style.width = w + 'px';
+  pv.style.left = Math.min(Math.max(2, r.left + r.width / 2 - w / 2), innerWidth - w - 2) + 'px';
+  pv.style.top = Math.max(0, r.top - 64) + 'px';
+  clearTimeout(pvT);
+  pv.classList.remove('show'); void pv.offsetWidth; pv.classList.add('show');
+  pvKey = el;
+}
+function hidePreview(el) {
+  if (el !== pvKey) return;
+  clearTimeout(pvT);
+  pvT = setTimeout(() => { pv.classList.remove('show'); pvKey = null; }, 70);
 }
 
 function nearestKey(x, y, row) {
@@ -351,6 +518,7 @@ function nearestKey(x, y, row) {
 
 // клавиатура спряталась посреди нажатия — гасим всё (иначе ⌫ стирает бесконечно)
 function releaseAll() {
+  pv.classList.remove('show'); pvKey = null;
   if (typeof stopEmoBksp === 'function') stopEmoBksp();
   for (const s of active.values()) { clearTimeout(s.t); clearInterval(s.r); s.el.classList.remove('down', 'pop'); }
   active.clear();
@@ -367,6 +535,7 @@ function release(e) {
   if ((s.el.dataset.alt || s.el.dataset.long) && !s.done && e.type === 'pointerup') press(s.k);
   const el = s.el, dt = performance.now() - s.at;
   setTimeout(() => el.classList.remove('down', 'pop'), Math.max(0, 90 - dt));
+  hidePreview(el);
 }
 // касание в отступе страницы (у самого края) тоже ловим
 document.addEventListener('pointerdown', e => {
@@ -532,6 +701,11 @@ const PRESETS = [
   { id: 'orange', h: 28 }, { id: 'green', h: 145 }, { id: 'teal', h: 180 }, { id: 'blue', h: 215 },
   { id: 'mono', h: 240, s: 0 },
 ];
+const STYLES = [
+  { id: 'm3', name: 'Expressive', cls: 'm' },
+  { id: 'matte', name: 'Матовый', cls: 't' },
+  { id: 'glass', name: 'Liquid Glass', cls: 'g' },
+];
 const MODES = [['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']];
 const FONTS = [
   { id: 'system', name: 'Системный', css: '"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif' },
@@ -542,7 +716,7 @@ const FONTS = [
   { id: 'caveat', name: 'Caveat', css: 'Caveat,cursive' },
 ];
 
-let cfg = { color: 'you', mode: 'auto', font: 'system' };
+let cfg = { style: 'm3', color: 'you', mode: 'auto', font: 'system' };
 try { Object.assign(cfg, JSON.parse(store('cfg') || '{}')); } catch (e) {}
 let sys = null;   // цвета системы (из обоев), приходят из Kotlin
 
@@ -572,12 +746,19 @@ function applyTheme() {
   for (const k in t) root.setProperty('--' + k, t[k]);
   root.setProperty('--font', (FONTS.find(f => f.id === cfg.font) || FONTS[0]).css);
   document.body.classList.toggle('uj', cfg.font === 'unbounded');
+  document.body.classList.toggle('dark', isDark());
+  for (const st of STYLES) document.body.classList.toggle('st-' + st.id, cfg.style === st.id);
   if (A.setNavColor) A.setNavColor(toHex(t.bg));
 }
 function saveCfg() { store('cfg', JSON.stringify(cfg)); applyTheme(); renderSettings(); }
 
 function renderSettings() {
   const dark = isDark();
+  $('styles').innerHTML = STYLES.map(st =>
+    `<div class="stc ${cfg.style === st.id ? 'sel' : ''}" data-st="${st.id}"><i class="${st.cls}"></i>${st.name}</div>`).join('');
+  const pic = S('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', true);
+  $('bgRow').innerHTML = `<div class="bgb" data-bg="pick">${pic}${hasBg ? 'Сменить фото' : 'Выбрать фото'}</div>`
+    + (hasBg ? `<div class="bgb" data-bg="clear">${ICON.close}Убрать</div>` : '');
   $('swatches').innerHTML = PRESETS.map(p => {
     const t = themeFor(p.id, dark);
     const bg = p.id === 'you'
@@ -594,13 +775,35 @@ function renderSettings() {
 }
 setPanel.addEventListener('click', e => {
   const d = e.target.closest('[data-c]'), m = e.target.closest('[data-m]'), f = e.target.closest('[data-f]');
-  if (!d && !m && !f) return;
+  const st = e.target.closest('[data-st]'), bg = e.target.closest('[data-bg]');
+  if (bg) {
+    A.haptic();
+    if (bg.dataset.bg === 'pick') { if (A.pickBg) A.pickBg(); }
+    else if (A.clearBg) A.clearBg();
+    return;
+  }
+  if (!d && !m && !f && !st) return;
   A.haptic();
+  if (st) cfg.style = st.dataset.st;
   if (d) cfg.color = d.dataset.c;
   if (m) cfg.mode = m.dataset.m;
   if (f) cfg.font = f.dataset.f;
   saveCfg();
 });
+
+// ---------- своё фото на фоне ----------
+let hasBg = false, bgVer = -1;
+function loadBg() {
+  if (!A.bgVersion) return;
+  const v = A.bgVersion();
+  if (v === bgVer) return;
+  bgVer = v;
+  const url = A.getBg();
+  hasBg = !!url;
+  $('bg').style.backgroundImage = url ? `url("${url}")` : '';
+  document.body.classList.toggle('hasbg', hasBg);
+  if (panel === 'set') renderSettings();
+}
 
 // ---------- вызовы из Kotlin ----------
 function setTheme(t) { sys = t.light ? t : { light: t, dark: t, night: false }; applyTheme(); if (panel === 'set') renderSettings(); }
@@ -621,6 +824,7 @@ function autoCaps(on) {
 }
 
 applyTheme();
+loadBg();
 render();
 onClipsChanged();
 </script>

@@ -3,6 +3,7 @@ package com.lev.expressive
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.inputmethodservice.InputMethodService
@@ -10,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.Base64
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
@@ -21,6 +23,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 class KeyboardService : InputMethodService() {
 
@@ -101,6 +104,7 @@ class KeyboardService : InputMethodService() {
         js("setEnter('${enterKind()}')")
         js("setMode('${modeOf()}')")
         js("onClipsChanged()")
+        js("loadBg()")
         updateCaps()
     }
 
@@ -249,6 +253,36 @@ class KeyboardService : InputMethodService() {
             main.post {
                 try { window.window?.navigationBarColor = Color.parseColor(color) } catch (e: Exception) {}
             }
+        }
+
+        // ---- свой фон ----
+        @JavascriptInterface
+        fun bgVersion(): Long = prefs.getLong("bgVer", 0)
+
+        @JavascriptInterface
+        fun getBg(): String {
+            val f = File(filesDir, "bg.jpg")
+            if (!f.exists()) return ""
+            return "data:image/jpeg;base64," + Base64.encodeToString(f.readBytes(), Base64.NO_WRAP)
+        }
+
+        @JavascriptInterface
+        fun pickBg() {
+            main.post {
+                requestHideSelf(0)
+                startActivity(
+                    Intent(this@KeyboardService, MainActivity::class.java)
+                        .putExtra("pickBg", true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun clearBg() {
+            File(filesDir, "bg.jpg").delete()
+            prefs.edit().putLong("bgVer", System.currentTimeMillis()).apply()
+            main.post { js("loadBg()") }
         }
 
         @JavascriptInterface
