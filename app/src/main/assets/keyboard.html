@@ -510,7 +510,7 @@ function render() {
     if (i === 1 && pad) h += '<div class="half"></div>';
     [...r].forEach((c, col) => {
       const alt = lang === 'ru' ? ALT[c] : null;
-      const num = i === 0 && col < 10 ? String(col + 1) : '';
+      const num = i === 0 && col < 10 ? (col === 9 ? '0' : String(col + 1)) : '';
       const marks = (num ? `<i class="num-mark">${num}</i>` : '')
         + (alt ? `<i class="alt-mark">${esc(alt)}</i>` : '');
       const attrs = [alt ? `data-alt="${esc(alt)}"` : '', num ? `data-num="${num}"` : ''].filter(Boolean).join(' ');
