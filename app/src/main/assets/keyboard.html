@@ -557,7 +557,7 @@ function key(k, label, cls = '', extra = '') {
 
 function render() {
   const languageLabel = LANGUAGE_NAMES[lang] || lang.toUpperCase();
-  if (cfg.t9Mode && layer === 'abc' && !privacyMode) {
+  if (cfg.t9Mode && !tr.on && layer === 'abc' && !privacyMode) {
     const labels = lang === 'ru'
       ? ['.,?!', 'АБВГ', 'ДЕЁЖЗ', 'ИЙКЛ', 'МНОП', 'РСТУ', 'ФХЦЧ', 'ШЩЪЫ', 'ЬЭЮЯ']
       : lang === 'uk'
@@ -1097,6 +1097,8 @@ function openTr(on) {
   tr.on = on;
   clearTimeout(tr.timer);
   tr.id++;
+  t9Sequence = '';
+  t9Candidates = [];
   tr.req = {};
   tr.wantCommit = false;
 
@@ -1118,6 +1120,7 @@ function openTr(on) {
   trBar.classList.toggle('hidden', !on);
   trBtn.classList.toggle('on', on);
   A.setTranslatorVisible(on);
+  render();
   renderTr();
   if (on) autoCaps(true, true);
   refreshSuggestions();
