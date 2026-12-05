@@ -215,7 +215,7 @@ fn are_adjacent_keys(a: char, b: char, language: &str) -> bool {
 fn near_one_penalty(a: &[char], b: &str, language: &str) -> f64 {
     let la = a.len();
     let lb = b.chars().count();
-    if la.abs_diff(lb) > 1 {
+    if la.abs_diff(lb) > 1 || a.iter().copied().eq(b.chars()) {
         return 0.0;
     }
 
