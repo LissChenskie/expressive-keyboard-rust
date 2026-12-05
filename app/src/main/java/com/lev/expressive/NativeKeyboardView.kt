@@ -215,11 +215,17 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 }
                 val label = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
                 drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId)
-                if (key.secondary != null && row == 0) {
+                if (key.secondary != null) {
                     paint.color = textColor
                     paint.alpha = 145
                     paint.textSize = 10f * density
-                    canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
+                    if (row == 0) {
+                        canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
+                    } else {
+                        paint.textAlign = Paint.Align.LEFT
+                        canvas.drawText(key.secondary, rect.left + 5f * density, rect.bottom - 3f * density, paint)
+                        paint.textAlign = Paint.Align.CENTER
+                    }
                     paint.alpha = 255
                 }
                 out.add(Hit(key.id, rect))
