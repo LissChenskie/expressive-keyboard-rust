@@ -290,44 +290,6 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private fun rowSpecs(row: Int): List<KeySpec> =
         if (row == 3) bottomRow() else if (layer == 0) letterRow(row) else symbolRow(row)
 
-    // The bottom row is drawn after all three character rows.
-    private fun drawKeyboardRow(canvas: Canvas, row: Int, y: Float, rowHeight: Float, out: MutableList<Hit>, ignored: Unit = Unit) {
-        val specs = rowSpecs(row)
-        val pad = 5f * density
-        val fullWidth = width - pad * 2f
-        val totalGap = gap * (specs.size - 1).coerceAtLeast(0)
-        val totalWeight = specs.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1f)
-        var x = pad
-        specs.forEach { key ->
-            val w = (fullWidth - totalGap) * key.weight / totalWeight
-            val rect = RectF(x, y, x + w, y + rowHeight)
-            val fill = when (key.type) {
-                KeySpec.Type.ACCENT -> color("accent")
-                KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("function")
-                KeySpec.Type.NORMAL -> color("key")
-                KeySpec.Type.SPACER -> color("bg")
-            }
-            val textColor = when (key.type) {
-                KeySpec.Type.ACCENT -> color("accentText")
-                KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("functionText")
-                else -> color("text")
-            }
-            if (key.type != KeySpec.Type.SPACER) {
-                val label = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
-                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId)
-                if (key.secondary != null && row == 0) {
-                    paint.color = textColor
-                    paint.alpha = 145
-                    paint.textSize = 10f * density
-                    canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
-                    paint.alpha = 255
-                }
-                out.add(Hit(key.id, rect))
-            }
-            x += w + gap
-        }
-    }
-
     private fun drawPopup(canvas: Canvas) {
         val anchor = hits.firstOrNull { it.id == downId }?.rect ?: return
         val cell = 34f * density
