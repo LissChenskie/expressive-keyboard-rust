@@ -13,6 +13,7 @@ internal object RustCore {
     private external fun loadDictionaryNative(language: String, path: String): Boolean
     private external fun suggestNative(input: String, language: String): String
     private external fun correctNative(input: String, language: String): String
+    private external fun t9SuggestionsNative(sequence: String, language: String): String
 
     fun rankCandidates(input: String, candidatesJson: String): String {
         if (!loaded) return "[]"
@@ -32,6 +33,11 @@ internal object RustCore {
     fun correct(input: String, language: String): String {
         if (!loaded || input.length < 4) return ""
         return runCatching { correctNative(input, language) }.getOrDefault("")
+    }
+
+    fun t9Suggestions(sequence: String, language: String): String {
+        if (!loaded || sequence.length < 2) return "[]"
+        return runCatching { t9SuggestionsNative(sequence, language) }.getOrDefault("[]")
     }
 
     fun isAvailable(): Boolean = loaded
