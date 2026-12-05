@@ -1,7 +1,7 @@
 # Keyboard features
 
 ## Language selection
-- Enable or disable English and Russian under Settings → Languages.
+- Enable or disable Ukrainian, English and Russian under Settings → Languages.
 - Swipe left or right across the space bar to cycle through enabled languages.
 - The selected language is remembered.
 
@@ -11,7 +11,7 @@
 - Hold it and drag to a symbol in the picker to insert a different character.
 
 ## Number shortcuts
-- In QWERTY mode, hold one of the first ten keys in the top letter row to enter its corresponding digit (1–10).
+- In QWERTY mode, hold one of the first ten keys in the top letter row to enter 1–9 or 0 on the tenth key.
 
 ## Autocorrection and suggestions
 - English, Russian and Ukrainian frequency dictionaries are bundled locally.
