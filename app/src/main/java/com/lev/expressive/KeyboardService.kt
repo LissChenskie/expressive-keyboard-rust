@@ -210,6 +210,10 @@ class KeyboardService : InputMethodService() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun rankCandidates(input: String, candidatesJson: String): String =
+            RustCore.rankCandidates(input, candidatesJson)
+
+        @JavascriptInterface
         fun type(text: String) {
             main.post {
                 currentInputConnection?.commitText(text, 1)
