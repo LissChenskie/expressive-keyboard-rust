@@ -113,7 +113,7 @@ class KeyboardService : InputMethodService() {
                         if (requestedDictionaryLanguage == language) requestedDictionaryLanguage = null
                     }
                 }
-                if (success) main.post { js("onDictionaryReady(\'$language\')"); if (nativeKeyboard?.languageCode == language) refreshNativeSuggestions() }
+                if (success) main.post { js("onDictionaryReady('$language')"); if (nativeKeyboard?.languageCode == language) refreshNativeSuggestions() }
             }
         }
     }
@@ -255,6 +255,7 @@ class KeyboardService : InputMethodService() {
 
     private fun syncState() {
         nativeKeyboard?.let { view ->
+            view.setLayer(if (modeOf() == "sym") 1 else 0)
             view.enterLabel = when (enterKind()) {
                 "search" -> "⌕"
                 "send" -> "➤"
