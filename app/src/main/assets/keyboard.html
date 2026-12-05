@@ -1090,6 +1090,194 @@ function setPrivacyMode(on) {
   if (!privacyMode) refreshSuggestions();
 }
 
+// ---------- переводчик (текст вводится на клавиатуре и вставляется в приложение) ----------
+function openTr(on) {
+  on = !!on;
+  if (tr.on === on) return;
+  tr.on = on;
+  clearTimeout(tr.timer);
+  tr.id++;
+  tr.req = {};
+  tr.wantCommit = false;
+
+  if (on) {
+    if (panel) openPanel(false);
+    tr.buf = '';
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+    if (tr.to === lang) tr.to = defaultTranslationTarget(lang);
+    store('trTo', tr.to);
+  } else {
+    tr.buf = '';
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+  }
+
+  trBar.classList.toggle('hidden', !on);
+  trBtn.classList.toggle('on', on);
+  A.setTranslatorVisible(on);
+  renderTr();
+  if (on) autoCaps(true, true);
+  refreshSuggestions();
+}
+
+function renderTr() {
+  if (!tr.on) return;
+  $('trSrc').textContent = lang.toUpperCase();
+  $('trLangs').innerHTML = TRANSLATOR_LANGS
+    .filter(id => id !== lang)
+    .map(id => `<div class="${tr.to === id ? 'sel' : ''}" data-translate-to="${id}">${TRANSLATOR_NAMES[id]}</div>`)
+    .join('');
+  renderTrIn();
+  renderTrOut();
+}
+
+function renderTrIn() {
+  const hint = lang === 'ru' ? 'Введите текст…' : lang === 'uk' ? 'Введіть текст…' : 'Type text…';
+  $('trIn').innerHTML = (tr.buf ? esc(tr.buf) : `<span class="ph">${hint}</span>`)
+    + '<span class="cur"></span>';
+  $('trIn').scrollLeft = 1e6;
+}
+
+function renderTrOut() {
+  const output = $('trOut');
+  if (tr.status === 'load') {
+    output.innerHTML = '<small>Загружаю модель языка… При первой загрузке нужен интернет</small>';
+  } else if (tr.status === 'translate') {
+    output.innerHTML = '<small>Перевожу…</small>';
+  } else if (tr.status === 'offline') {
+    output.innerHTML = '<small>Не удалось загрузить модель. Проверь подключение к интернету</small>';
+  } else if (tr.status === 'error') {
+    output.innerHTML = '<small>Не получилось перевести. Попробуй ещё раз</small>';
+  } else if (tr.out && tr.buf.trim() && tr.outFor === tr.buf) {
+    output.innerHTML = esc(tr.out) + ' <small>· ↵ вставить</small>';
+  } else {
+    output.innerHTML = '';
+  }
+}
+
+function trRequest() {
+  clearTimeout(tr.timer);
+  tr.timer = 0;
+  const text = tr.buf.trim();
+  if (!text) {
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+    renderTrOut();
+    return;
+  }
+  const id = ++tr.id;
+  tr.req = { [id]: tr.buf };
+  tr.out = '';
+  tr.outFor = null;
+  tr.status = '';
+  renderTrOut();
+  A.translate(id, text, lang, tr.to);
+}
+
+function trChanged() {
+  if (!tr.on) return;
+  tr.id++;
+  tr.req = {};
+  tr.wantCommit = false;
+  renderTrIn();
+  autoCaps(tr.buf === '' || /[.!?]\s+$/.test(tr.buf), true);
+  clearTimeout(tr.timer);
+
+  if (!tr.buf.trim()) {
+    tr.out = '';
+    tr.outFor = null;
+    tr.status = '';
+    renderTrOut();
+    return;
+  }
+  tr.out = '';
+  tr.outFor = null;
+  tr.status = '';
+  renderTrOut();
+  tr.timer = setTimeout(trRequest, 350);
+}
+
+function onTranslated(id, translatedText) {
+  if (!tr.on || id !== tr.id) return;
+  tr.out = translatedText || '';
+  tr.outFor = tr.req[id] || tr.buf;
+  tr.status = '';
+  tr.req = {};
+  renderTrOut();
+  if (tr.wantCommit) {
+    tr.wantCommit = false;
+    trCommit();
+  }
+}
+
+function onTrStatus(id, status) {
+  if (!tr.on || id !== tr.id) return;
+  tr.status = status;
+  if (status === 'offline' || status === 'error') tr.wantCommit = false;
+  renderTrOut();
+}
+
+function trCommit() {
+  if (!tr.buf.trim()) return;
+  if (tr.outFor !== tr.buf || !tr.out) {
+    tr.wantCommit = true;
+    trRequest();
+    return;
+  }
+  A.type(tr.out.trim() + ' ');
+  tr.buf = '';
+  tr.out = '';
+  tr.outFor = null;
+  tr.status = '';
+  tr.req = {};
+  tr.wantCommit = false;
+  renderTrIn();
+  renderTrOut();
+  autoCaps(true, true);
+}
+
+function swapTranslationLanguages() {
+  const previousSource = lang;
+  const nextSource = tr.to;
+  if (!TRANSLATOR_LANGS.includes(nextSource)) return;
+
+  if (!enabledLanguages.includes(nextSource)) {
+    enabledLanguages = LANGUAGE_ORDER.filter(id => enabledLanguages.includes(id) || id === nextSource);
+    store('enabledLanguages', JSON.stringify(enabledLanguages));
+  }
+  lang = nextSource;
+  tr.to = previousSource;
+  store('lang', lang);
+  store('trTo', tr.to);
+  render();
+  A.setLanguage(lang);
+  renderTr();
+  if (tr.buf.trim()) trChanged();
+}
+
+trBtn.addEventListener('click', () => { A.haptic(); openTr(!tr.on); });
+$('trClose').addEventListener('click', () => { A.haptic(); openTr(false); });
+$('trBox').addEventListener('click', () => {
+  if (tr.out && tr.outFor === tr.buf) { A.haptic(); trCommit(); }
+});
+$('trSwap').addEventListener('click', () => {
+  A.haptic();
+  swapTranslationLanguages();
+});
+$('trLangs').addEventListener('click', e => {
+  const choice = e.target.closest('[data-translate-to]');
+  if (!choice) return;
+  A.haptic();
+  tr.to = choice.dataset.translateTo;
+  store('trTo', tr.to);
+  renderTr();
+  if (tr.buf.trim()) trRequest();
+});
+
 // ---------- буфер обмена ----------
 function onClipsChanged() {
   try { clips = JSON.parse(A.getClips()); } catch (e) { clips = []; }
