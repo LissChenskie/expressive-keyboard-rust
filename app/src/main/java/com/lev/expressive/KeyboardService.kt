@@ -22,6 +22,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import com.google.mlkit.common.model.DownloadConditions
