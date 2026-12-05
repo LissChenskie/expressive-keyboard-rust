@@ -267,9 +267,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     private fun bottomRow(): List<KeySpec> = listOf(
         KeySpec(if (layer == 0) "layer:1" else "layer:0", if (layer == 0) "?123" else "АБВ", 1.5f, KeySpec.Type.FUNCTION),
-        KeySpec("punct:left", punctuationLeft, 0.9f, KeySpec.Type.FUNCTION),
+        KeySpec("punct:left", punctuationLeft, 0.9f, KeySpec.Type.NORMAL),
         KeySpec("space", languageName(languageCode), 4.6f, KeySpec.Type.SPACE),
-        KeySpec("punct:right", punctuationRight, 0.9f, KeySpec.Type.FUNCTION),
+        KeySpec("punct:right", punctuationRight, 0.9f, KeySpec.Type.NORMAL),
         KeySpec("enter", enterLabel, 1.5f, KeySpec.Type.ACCENT)
     )
 
