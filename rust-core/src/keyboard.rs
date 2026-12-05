@@ -88,6 +88,29 @@ impl T9Session {
     }
 }
 
+
+/// Symbol rows for the two symbol layers (layer 1 or 2).
+pub fn symbol_rows(layer: u8) -> [&'static str; 3] {
+    if layer == 2 {
+        ["~\u{0060}|•√π÷×¶∆", "£€¥^°={}\\\\", "%©®™✓[]"]
+    } else {
+        ["1234567890", "@#\u{0024}_&-+()/", "*\\\"':;!?"]
+    }
+}
+
+/// The secondary letter groups printed below digits in T9 mode.
+pub fn t9_groups(language: &str) -> [&'static str; 9] {
+    match language {
+        "ru" => [".,?!", "АБВГ", "ДЕЁЖЗ", "ИЙКЛ", "МНОП", "РСТУ", "ФХЦЧ", "ШЩЪЫ", "ЬЭЮЯ"],
+        "uk" => [".,?!", "АБВГҐ", "ДЕЄЖЗ", "ИІЇЙ", "КЛМН", "ОПРС", "ТХУФ", "ЦЧШЩ", "ЬЮЯ"],
+        _ => [".,?!", "ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"],
+    }
+}
+
+pub fn punctuation_options() -> &'static [&'static str] {
+    &[",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\"", "'", "@", "#", "$", "%", "&", "/"]
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutMode {
     Letters,
@@ -136,6 +159,29 @@ mod tests {
         codes.iter().map(|code| (*code).to_owned()).collect()
     }
 
+
+
+    #[test]
+    fn symbol_layers_match_the_keyboard_catalog() {
+        assert_eq!(symbol_rows(1), ["1234567890", "@#\u{0024}_&-+()/", "*\\\"':;!?"]);
+        assert_eq!(symbol_rows(2), ["~\u{0060}|•√π÷×¶∆", "£€¥^°={}\\\\", "%©®™✓[]"]);
+    }
+
+    #[test]
+    fn t9_groups_match_each_supported_language() {
+        assert_eq!(t9_groups("en")[1], "ABC");
+        assert_eq!(t9_groups("ru")[2], "ДЕЁЖЗ");
+        assert_eq!(t9_groups("uk")[1], "АБВГҐ");
+    }
+
+    #[test]
+    fn punctuation_catalog_contains_angle_brackets_and_quotes() {
+        let options = punctuation_options();
+        assert!(options.contains(&"<"));
+        assert!(options.contains(&">"));
+        assert!(options.contains(&"\""));
+        assert!(options.contains(&"'"));
+    }
 
     #[test]
     fn t9_session_accepts_only_numeric_word_digits() {
