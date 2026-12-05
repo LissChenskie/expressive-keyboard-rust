@@ -62,10 +62,14 @@ jobs:
         run: cargo test --manifest-path rust-core/Cargo.toml
       - name: Build APK
         run: gradle assembleDebug
-      - name: Prepare APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk PRIMM.apk
+      - name: Prepare ABI APKs
+        run: |
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk PRIMM-arm64-v8a.apk
+          cp app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk PRIMM-armeabi-v7a.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: PRIMM (сборка ${{ github.run_number }})
-          files: PRIMM.apk
+          files: |
+            PRIMM-arm64-v8a.apk
+            PRIMM-armeabi-v7a.apk
