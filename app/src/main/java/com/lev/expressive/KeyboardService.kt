@@ -35,6 +35,7 @@ import java.util.concurrent.Executors
 class KeyboardService : InputMethodService() {
 
     private var web: WebView? = null
+    private var keyboardRoot: FrameLayout? = null
     private var loaded = false
     private val main = Handler(Looper.getMainLooper())
     private lateinit var clipboard: ClipboardManager
@@ -145,9 +146,11 @@ class KeyboardService : InputMethodService() {
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         keyboardBaseHeightDp = if (landscape) 210 else 292
         val height = (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
-        return FrameLayout(this).apply {
+        val container = FrameLayout(this).apply {
             addView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height))
         }
+        keyboardRoot = container
+        return container
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -327,12 +330,21 @@ class KeyboardService : InputMethodService() {
         fun setTranslatorVisible(visible: Boolean) {
             main.post {
                 val view = web ?: return@post
-                val params = view.layoutParams ?: return@post
-                val extra = if (visible) 96 else 0
-                val targetHeight = ((keyboardBaseHeightDp + extra) * resources.displayMetrics.density).toInt()
-                if (params.height != targetHeight) {
-                    params.height = targetHeight
-                    view.layoutParams = params
+                val density = resources.displayMetrics.density
+                // Grow both the IME root and its WebView together. Resizing only the
+                // WebView made the translator steal height from the keyboard rows.
+                val extra = if (visible) 104 else 0
+                val targetHeight = ((keyboardBaseHeightDp + extra) * density).toInt()
+                val viewParams = view.layoutParams
+                if (viewParams != null && viewParams.height != targetHeight) {
+                    viewParams.height = targetHeight
+                    view.layoutParams = viewParams
+                }
+                val root = keyboardRoot
+                val rootParams = root?.layoutParams
+                if (root != null && rootParams != null && rootParams.height != targetHeight) {
+                    rootParams.height = targetHeight
+                    root.layoutParams = rootParams
                 }
             }
         }
