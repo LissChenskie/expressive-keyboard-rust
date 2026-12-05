@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
@@ -173,6 +174,7 @@ class KeyboardService : InputMethodService() {
         )
         view.keyboardSettings = loadNativeSettings()
         view.privacyMode = isSensitiveField()
+        loadNativeBackground(view)
         val storedLanguage = prefs.getString("nativeLanguage", "uk") ?: "uk"
         view.setLanguage(storedLanguage.takeIf { it in view.keyboardSettings.enabledLanguages } ?: view.keyboardSettings.enabledLanguages.first())
         view.emojiCategories = EmojiCatalog.load(this)
@@ -193,7 +195,7 @@ class KeyboardService : InputMethodService() {
             override fun onText(text: String) { Bridge().type(text) }
             override fun onBackspace() { Bridge().backspace() }
             override fun onSpace() {
-                if (view.keyboardSettings.t9Mode && !view.privacyMode) nativeT9Accept()
+                if (view.t9InputActive) nativeT9Accept()
                 else Bridge().space(view.keyboardSettings.autocorrect && view.keyboardSettings.suggestions, view.languageCode)
             }
             override fun onEnter() {
@@ -326,6 +328,7 @@ class KeyboardService : InputMethodService() {
         noAutoCorrectWord = null
         hasSelection = false
         grabClip()
+        nativeKeyboard?.let { loadNativeBackground(it) }
         syncState()
         refreshNativeSuggestions()
     }
@@ -539,6 +542,14 @@ class KeyboardService : InputMethodService() {
         translator = null
         translatorPair = ""
     }
+    private fun loadNativeBackground(view: NativeKeyboardView) {
+        val file = File(filesDir, "bg.jpg")
+        val bitmap = if (file.exists() && file.length() > 0L) {
+            runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+        } else null
+        view.setBackgroundImage(bitmap)
+    }
+
     private fun loadNativeSettings(): NativeKeyboardSettings = runCatching {
         val json = JSONObject(prefs.getString("nativeSettings", "{}") ?: "{}")
         val languageArray = json.optJSONArray("enabledLanguages")
@@ -664,7 +675,13 @@ class KeyboardService : InputMethodService() {
             nativeT9Sequence = ""
             return
         }
-        if (view.keyboardSettings.t9Mode) {
+        if (view.translatorPanelOpen) {
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            view.suggestionPlaceholder = false
+            return
+        }
+        if (view.t9InputActive) {
             refreshNativeT9Suggestions()
             return
         }
@@ -1086,7 +1103,10 @@ class KeyboardService : InputMethodService() {
         fun clearBg() {
             File(filesDir, "bg.jpg").delete()
             prefs.edit().putLong("bgVer", System.currentTimeMillis()).apply()
-            main.post { js("loadBg()") }
+            main.post {
+                nativeKeyboard?.setBackgroundImage(null)
+                js("loadBg()")
+            }
         }
 
         @JavascriptInterface
