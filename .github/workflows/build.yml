@@ -47,6 +47,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+      - name: Validate keyboard JavaScript
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('app/src/main/assets/keyboard.html', 'utf8');
+          const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
+          if (!match) throw new Error('Inline keyboard script was not found');
+          fs.writeFileSync('/tmp/keyboard.js', match[1]);
+          NODE
+          node --check /tmp/keyboard.js
       - name: Test Rust core
         run: cargo test --manifest-path rust-core/Cargo.toml
       - name: Build APK
