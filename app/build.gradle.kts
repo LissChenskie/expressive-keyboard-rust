@@ -28,3 +28,22 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+
+// Build the native Rust text-ranking core for supported Android ABIs.
+val buildRustCore by tasks.registering(Exec::class) {
+    workingDir(rootProject.projectDir)
+    commandLine(
+        "cargo", "ndk",
+        "-t", "arm64-v8a",
+        "-t", "armeabi-v7a",
+        "--platform", "29",
+        "-o", "app/src/main/jniLibs",
+        "build", "--release",
+        "--manifest-path", "rust-core/Cargo.toml"
+    )
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(buildRustCore)
+}
