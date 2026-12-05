@@ -93,7 +93,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private var panelHits: List<Hit> = emptyList()
     private var panelScroll = 0f
     private var selectedEmojiCategory = "recent"
-    private val translatorPanelHeight = 104f * density
+    private val translatorPanelHeight = 104f * resources.displayMetrics.density
     private var panelDownScroll = 0f
     private var panelMoved = false
     private var downId: String? = null
