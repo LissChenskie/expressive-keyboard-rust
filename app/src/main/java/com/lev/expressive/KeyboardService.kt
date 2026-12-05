@@ -42,6 +42,10 @@ class KeyboardService : InputMethodService() {
     private val dictionaryLock = Any()
     @Volatile private var loadedDictionaryLanguage: String? = null
     private var requestedDictionaryLanguage: String? = null
+    // Keep an immediately-applied correction reversible with one Backspace,
+    // just like the original keyboard.
+    private var lastAutoCorrection: Pair<String, String>? = null
+    private var noAutoCorrectWord: String? = null
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { grabClip() }
 
@@ -277,6 +281,11 @@ class KeyboardService : InputMethodService() {
 
     // ---------- мост: эти функции вызывает JavaScript ----------
 
+    private fun isValidWordCandidate(word: String): Boolean =
+        word.isNotBlank() && word.all {
+            it.isLetter() || it == '\'' || it == '’' || it == 'ʼ' || it == '-'
+        }
+
     inner class Bridge {
         @JavascriptInterface
         fun rankCandidates(input: String, candidatesJson: String): String =
@@ -355,8 +364,10 @@ class KeyboardService : InputMethodService() {
 
         @JavascriptInterface
         fun replaceCurrentWord(word: String) {
-            if (word.isBlank() || word.any { !it.isLetter() }) return
+            if (!isValidWordCandidate(word)) return
             main.post {
+                lastAutoCorrection = null
+                noAutoCorrectWord = null
                 val ic = currentInputConnection ?: return@post
                 val current = currentWordBeforeCursor() ?: return@post
                 ic.deleteSurroundingText(current.second, 0)
@@ -368,8 +379,10 @@ class KeyboardService : InputMethodService() {
 
         @JavascriptInterface
         fun acceptSuggestion(word: String) {
-            if (word.isBlank() || word.any { !it.isLetter() }) return
+            if (!isValidWordCandidate(word)) return
             main.post {
+                lastAutoCorrection = null
+                noAutoCorrectWord = null
                 val ic = currentInputConnection ?: return@post
                 val current = currentWordBeforeCursor()
                 if (current != null) ic.deleteSurroundingText(current.second, 0)
@@ -381,8 +394,10 @@ class KeyboardService : InputMethodService() {
 
         @JavascriptInterface
         fun commitT9Word(word: String) {
-            if (word.isBlank() || word.any { !it.isLetter() }) return
+            if (!isValidWordCandidate(word)) return
             main.post {
+                lastAutoCorrection = null
+                noAutoCorrectWord = null
                 currentInputConnection?.commitText("$word ", 1)
                 updateCaps()
             }
@@ -392,6 +407,7 @@ class KeyboardService : InputMethodService() {
         fun moveCursor(direction: Int, steps: Int) {
             val keyCode = if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
             main.post {
+                lastAutoCorrection = null
                 repeat(steps.coerceIn(1, 8)) { sendDownUpKeyEvents(keyCode) }
             }
         }
@@ -400,17 +416,24 @@ class KeyboardService : InputMethodService() {
         fun space(autocorrect: Boolean, language: String) {
             main.post {
                 val ic = currentInputConnection ?: return@post
-                if (autocorrect && loadedDictionaryLanguage == language) {
-                    val current = currentWordBeforeCursor()
-                    if (current != null && current.first.length >= 4 &&
-                        !current.first.all { it.isUpperCase() }
-                    ) {
-                        val corrected = RustCore.correct(current.first, language)
-                        if (corrected.isNotEmpty() && corrected != current.first) {
+                val current = currentWordBeforeCursor()
+                lastAutoCorrection = null
+
+                if (autocorrect && loadedDictionaryLanguage == language && current != null) {
+                    val original = current.first
+                    if (original.lowercase() != noAutoCorrectWord) {
+                        val corrected = RustCore.correct(original, language)
+                        if (corrected.isNotEmpty() && corrected != original) {
+                            ic.beginBatchEdit()
                             ic.deleteSurroundingText(current.second, 0)
                             ic.commitText(corrected, 1)
+                            ic.endBatchEdit()
+                            lastAutoCorrection = original to corrected
                         }
                     }
+                }
+                if (current == null || current.first.lowercase() != noAutoCorrectWord) {
+                    noAutoCorrectWord = null
                 }
                 ic.commitText(" ", 1)
                 updateCaps()
@@ -420,6 +443,8 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun type(text: String) {
             main.post {
+                lastAutoCorrection = null
+                noAutoCorrectWord = null
                 currentInputConnection?.commitText(text, 1)
                 updateCaps()
             }
@@ -428,7 +453,19 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun backspace() {
             main.post {
-                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                val correction = lastAutoCorrection
+                val ic = currentInputConnection
+                if (correction != null && ic != null) {
+                    ic.beginBatchEdit()
+                    ic.deleteSurroundingText(correction.second.length + 1, 0)
+                    ic.commitText(correction.first, 1)
+                    ic.endBatchEdit()
+                    noAutoCorrectWord = correction.first.lowercase()
+                    lastAutoCorrection = null
+                } else {
+                    lastAutoCorrection = null
+                    sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                }
                 main.postDelayed({ updateCaps() }, 60)
             }
         }
@@ -436,6 +473,7 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun enter() {
             main.post {
+                lastAutoCorrection = null
                 val ic = currentInputConnection ?: return@post
                 val ei = currentInputEditorInfo
                 val action = ei.imeOptions and EditorInfo.IME_MASK_ACTION
