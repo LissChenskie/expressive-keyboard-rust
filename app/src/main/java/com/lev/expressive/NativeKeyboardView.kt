@@ -188,7 +188,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     private fun drawToolbar(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val h = bottom - top
-        val items = if (showSuggestions && suggestions.isNotEmpty()) {
+        val items = if (panel == "keyboard" && showSuggestions && suggestions.isNotEmpty()) {
             suggestions.mapIndexed { index, value -> Triple("suggest:$index", value, if (index == 0) "suggestBest" else "suggest") }
         } else {
             listOf(
