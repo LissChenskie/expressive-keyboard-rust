@@ -15,6 +15,7 @@ import android.util.Base64
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
@@ -35,6 +36,7 @@ import java.util.concurrent.Executors
 class KeyboardService : InputMethodService() {
 
     private var web: WebView? = null
+    private var nativeKeyboard: NativeKeyboardView? = null
     private var keyboardRoot: FrameLayout? = null
     private var loaded = false
     private val main = Handler(Looper.getMainLooper())
@@ -127,6 +129,11 @@ class KeyboardService : InputMethodService() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreateInputView(): View {
         loaded = false
+        if (prefs.getBoolean("nativeKeyboardPreview", false)) {
+            web = null
+            return createNativeInputView()
+        }
+        nativeKeyboard = null
         val w = WebView(this)
         w.settings.javaScriptEnabled = true
         w.settings.domStorageEnabled = true
@@ -153,6 +160,68 @@ class KeyboardService : InputMethodService() {
         return container
     }
 
+    private fun createNativeInputView(): View {
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        keyboardBaseHeightDp = if (landscape) 210 else 292
+        val view = NativeKeyboardView(this)
+        view.layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
+        )
+        view.setLanguage(prefs.getString("nativeLanguage", "uk") ?: "uk")
+        view.punctuationLeft = prefs.getString("nativePunctLeft", ",") ?: ","
+        view.punctuationRight = prefs.getString("nativePunctRight", ".") ?: "."
+        view.enterLabel = when (enterKind()) {
+            "search" -> "⌕"
+            "send" -> "➤"
+            "go", "next" -> "→"
+            "done" -> "✓"
+            else -> "↵"
+        }
+        view.listener = object : NativeKeyboardView.Listener {
+            override fun onText(text: String) { Bridge().type(text) }
+            override fun onBackspace() { Bridge().backspace() }
+            override fun onSpace() { Bridge().space(prefs.getBoolean("nativeAutocorrect", true), view.languageCode) }
+            override fun onEnter() { Bridge().enter() }
+            override fun onSuggestion(word: String) { Bridge().acceptSuggestion(word) }
+            override fun onLanguageSwitch(direction: Int) {
+                val enabled = try {
+                    val saved = JSONArray(prefs.getString("nativeEnabledLanguages", "[\\"uk\\",\\"ru\\",\\"en\\"]"))
+                    (0 until saved.length()).map { saved.optString(it) }.filter { it in setOf("uk", "ru", "en") }
+                } catch (_: Exception) { listOf("uk", "ru", "en") }
+                val languages = listOf("uk", "ru", "en").filter { it in enabled }.ifEmpty { listOf(view.languageCode) }
+                val current = languages.indexOf(view.languageCode).coerceAtLeast(0)
+                val next = languages[(current + direction + languages.size) % languages.size]
+                view.setLanguage(next)
+                prefs.edit().putString("nativeLanguage", next).apply()
+                ensureDictionaryLoaded(next)
+                refreshNativeSuggestions()
+            }
+            override fun onMoveCursor(direction: Int, steps: Int) { Bridge().moveCursor(direction, steps) }
+            override fun onPunctuationChanged(side: String, value: String) {
+                if (side == "left") {
+                    view.punctuationLeft = value
+                    prefs.edit().putString("nativePunctLeft", value).apply()
+                } else {
+                    view.punctuationRight = value
+                    prefs.edit().putString("nativePunctRight", value).apply()
+                }
+            }
+            override fun onToolbarAction(action: String) {
+                val message = when (action) {
+                    "clipboard" -> "Буфер обмена ещё переносится"
+                    "emoji" -> "Панель эмодзи ещё переносится"
+                    "translate" -> "Переводчик ещё переносится"
+                    else -> "Настройки ещё переносятся"
+                }
+                Toast.makeText(this@KeyboardService, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+        nativeKeyboard = view
+        ensureDictionaryLoaded(view.languageCode)
+        main.post { refreshNativeSuggestions() }
+        return view
+    }
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         lastAutoCorrection = null
