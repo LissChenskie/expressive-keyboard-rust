@@ -52,9 +52,10 @@ jobs:
           node - <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('app/src/main/assets/keyboard.html', 'utf8');
-          const match = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-          if (!match) throw new Error('Inline keyboard script was not found');
-          fs.writeFileSync('/tmp/keyboard.js', match[1]);
+          const start = html.indexOf('<script>');
+          const end = html.indexOf('</script>', start + 8);
+          if (start < 0 || end < 0) throw new Error('Inline keyboard script was not found');
+          fs.writeFileSync('/tmp/keyboard.js', html.slice(start + 8, end));
           NODE
           node --check /tmp/keyboard.js
       - name: Test Rust core
