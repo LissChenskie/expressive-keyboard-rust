@@ -302,10 +302,6 @@ class KeyboardService : InputMethodService() {
 
     inner class Bridge {
         @JavascriptInterface
-        fun rankCandidates(input: String, candidatesJson: String): String =
-            RustCore.rankCandidates(input, candidatesJson)
-
-        @JavascriptInterface
         fun setLanguage(language: String) {
             ensureDictionaryLoaded(language)
         }
@@ -469,7 +465,10 @@ class KeyboardService : InputMethodService() {
             main.post {
                 val correction = lastAutoCorrection
                 val ic = currentInputConnection
-                if (correction != null && ic != null) {
+                val beforeCursor = if (correction != null) {
+                    ic?.getTextBeforeCursor(correction.second.length + 1, 0)?.toString()
+                } else null
+                if (correction != null && ic != null && beforeCursor == correction.second + " ") {
                     ic.beginBatchEdit()
                     ic.deleteSurroundingText(correction.second.length + 1, 0)
                     ic.commitText(correction.first, 1)
