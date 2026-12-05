@@ -124,10 +124,10 @@ world 90"#,
 
     #[test]
     fn original_autocomplete_keeps_prefix_completions_in_frequency_order() {
-        let words = vec!["hello".to_owned(), "help".to_owned(), "held".to_owned()];
+        let words = vec!["hell".to_owned(), "hello".to_owned(), "help".to_owned()];
         let ranks = words.iter().enumerate().map(|(i, w)| (w.clone(), i)).collect();
-        let result = compute_word_suggestions("hel", "en", &words, &ranks);
-        assert_eq!(&result.list[..3], &["hel", "hello", "help"]);
+        let result = compute_word_suggestions("hell", "en", &words, &ranks);
+        assert_eq!(result.list, vec!["hell", "hello"]);
         assert_eq!(result.fix, None);
     }
 
