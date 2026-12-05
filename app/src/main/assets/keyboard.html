@@ -454,16 +454,15 @@ function key(k, label, cls = '', extra = '') {
 function render() {
   const languageLabel = LANGUAGE_NAMES[lang] || lang.toUpperCase();
   if (cfg.t9Mode && layer === 'abc' && !privacyMode) {
+    const labels = lang === 'ru'
+      ? ['.,?!', 'АБВГ', 'ДЕЁЖЗ', 'ИЙКЛ', 'МНОП', 'РСТУ', 'ФХЦЧ', 'ШЩЪЫ', 'ЬЭЮЯ']
+      : ['.,?!', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
+    const t9Key = (digit, label, extra = '') =>
+      key('t9-' + digit, `<b>${digit}</b><small>${label}</small>`, 'ch t9-key', extra);
     const t9Rows = [
-      [key('t9-1', '<b>1</b><small>.,?!</small>', 'ch t9-key', 'data-punct="right"'),
-       key('t9-2', '<b>2</b><small>ABC</small>', 'ch t9-key'),
-       key('t9-3', '<b>3</b><small>DEF</small>', 'ch t9-key')],
-      [key('t9-4', '<b>4</b><small>GHI</small>', 'ch t9-key'),
-       key('t9-5', '<b>5</b><small>JKL</small>', 'ch t9-key'),
-       key('t9-6', '<b>6</b><small>MNO</small>', 'ch t9-key')],
-      [key('t9-7', '<b>7</b><small>PQRS</small>', 'ch t9-key'),
-       key('t9-8', '<b>8</b><small>TUV</small>', 'ch t9-key'),
-       key('t9-9', '<b>9</b><small>WXYZ</small>', 'ch t9-key')],
+      [t9Key(1, labels[0], 'data-punct="right"'), t9Key(2, labels[1]), t9Key(3, labels[2])],
+      [t9Key(4, labels[3]), t9Key(5, labels[4]), t9Key(6, labels[5])],
+      [t9Key(7, labels[6]), t9Key(8, labels[7]), t9Key(9, labels[8])],
       [key('sym', '*', 'fn t9-action'),
        key('space', `<b>0</b><span>${esc(languageLabel)} ↔</span>`, 'space t9-zero'),
        key('bksp', ICON.bksp, 'fn t9-action'),
