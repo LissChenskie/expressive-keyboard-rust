@@ -35,12 +35,6 @@ svg{width:22px;height:22px;display:block}
 
 /* верхняя полоска */
 #top{height:40px;flex:none;display:flex;align-items:center;gap:8px;touch-action:none}
-#top.t9-active #clipBtn,#top.t9-active #emoBtn,#top.t9-active #setBtn,#top.t9-active #chip{display:none!important}
-#top.t9-active #suggestBar{height:36px;flex:1;min-width:0;display:flex!important;align-items:center;gap:4px;padding:0;overflow:hidden}
-#top.t9-active #suggestBar .suggestion{height:34px;min-width:0;padding:0 6px;font-size:12px}
-#suggestClose{width:36px;height:36px;flex:none;border-radius:50%;background:var(--fn);color:var(--fnText);display:grid;place-items:center;font-size:27px;font-weight:500;line-height:1}
-#suggestClose:active{background:var(--press);transform:scale(.9)}
-
 .ib{
   width:40px;height:40px;flex:none;border-radius:50%;
   background:var(--fn);color:var(--fnText);display:grid;place-items:center;
@@ -68,27 +62,13 @@ svg{width:22px;height:22px;display:block}
 .sb.on .gear{transform:rotate(-90deg)}
 
 /* клавиши */
-#suggestBar{height:29px;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 2px;overflow:hidden}
-.suggestion{flex:1;min-width:0;height:27px;border-radius:14px;background:var(--fn);color:var(--fnText);display:grid;place-items:center;
-  padding:0 8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.suggestion:active{background:var(--press);transform:scale(.97)}
-.suggestion:first-child{background:var(--accent);color:var(--onAccent)}
-.t9-row{gap:7px}
-.t9-key{flex:1;flex-direction:column;gap:2px;border-radius:15px}
-.t9-key b{font-size:25px;line-height:1;font-weight:600}
-.t9-key small{font-size:11px;letter-spacing:1.2px;opacity:.65}
-.t9-zero{flex:2.2;display:flex;flex-direction:column;gap:0;justify-content:center}
-.t9-zero b{font-size:20px;line-height:1}
-.t9-action{flex:1;display:grid;place-items:center}
-.t9-placeholder{background:var(--fn)!important;color:var(--fnText)!important;opacity:.7}
-.t9-best{background:var(--accent)!important;color:var(--onAccent)!important}
-#keys{flex:1;display:flex;flex-direction:column;gap:7px;touch-action:none;animation:fade .3s;min-height:0}
-.row{flex:1;display:flex;gap:5px;min-height:0}
+#keys{flex:1;display:flex;flex-direction:column;gap:7px;touch-action:none;animation:fade .3s}
+.row{flex:1;display:flex;gap:5px}
 .half{flex:.5}
 .k{
   flex:1 1 0;min-width:0;position:relative;
   display:flex;align-items:center;justify-content:center;
-  border-radius:10px;background:var(--key);color:var(--keyText);font-size:23px;
+  border-radius:10px;background:var(--key);color:var(--keyText);font-size:calc(23px * var(--fs, 1));
   transition:border-radius .5s var(--spring),transform .4s var(--spring),background-color .25s,color .25s;
 }
 .k.down{
@@ -99,11 +79,8 @@ svg{width:22px;height:22px;display:block}
 .k.pop{background:var(--accent);color:var(--onAccent)}
 .fn{background:var(--fn);color:var(--fnText);font-size:15px;font-weight:600}
 .w15{flex-grow:1.5}
-.space{flex-grow:4.6;border-radius:999px;font-size:12px;font-weight:600;touch-action:none}
-.space span{opacity:.62;pointer-events:none}
-.punct{flex-grow:.9;font-size:24px;border-radius:16px}.k .alt-mark{left:5px;right:auto;top:auto;bottom:3px;font-size:10px;opacity:.72}
-.punct.down{background:var(--press)}
-.num-mark{font-size:10px!important;opacity:.62!important;top:3px;right:5px}
+.space{flex-grow:4.6;border-radius:999px;font-size:13px;font-weight:500}
+.space span{opacity:.55}
 .enter{background:var(--accent);color:var(--onAccent);border-radius:20px}
 .enter.down{background:var(--accent);border-radius:999px}
 .shift.on{background:var(--accent);color:var(--onAccent);border-radius:999px}
@@ -187,13 +164,11 @@ body{background:transparent}
 body.hasbg #bg::after{opacity:.28}
 body.hasbg.st-matte #bg::after{opacity:.18}
 body.hasbg.st-glass #bg::after{opacity:.08}
-.blob{display:none}
-body:not(.hasbg).st-matte #bg{background-image:
-  radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 52%),
-  radial-gradient(ellipse at 90% 62%,color-mix(in srgb,var(--press) 30%,transparent),transparent 56%)}
-body:not(.hasbg).st-glass #bg{background-image:
-  radial-gradient(ellipse at 14% 12%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 54%),
-  radial-gradient(ellipse at 88% 55%,color-mix(in srgb,var(--press) 36%,transparent),transparent 58%)}
+.blob{position:absolute;border-radius:50%;filter:blur(30px);opacity:0;transition:opacity .6s}
+body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
+.b1{width:260px;height:200px;left:-60px;top:-40px;background:var(--accent);animation:drift1 18s ease-in-out infinite alternate}
+.b2{width:240px;height:220px;right:-50px;top:60px;background:var(--press);animation:drift2 22s ease-in-out infinite alternate}
+.b3{width:220px;height:180px;left:30%;bottom:-70px;background:var(--fn);animation:drift3 26s ease-in-out infinite alternate}
 @keyframes drift1{to{transform:translate(120px,60px) scale(1.2)}}
 @keyframes drift2{to{transform:translate(-140px,40px) scale(.85)}}
 @keyframes drift3{to{transform:translate(-90px,-50px) scale(1.25)}}
@@ -232,69 +207,51 @@ body:not(.hasbg).st-glass #bg{background-image:
 #setPanel>*:nth-child(6){animation-delay:.06s}#setPanel>*:nth-child(8){animation-delay:.08s}
 #setPanel>*:nth-child(10){animation-delay:.1s}
 
-/* ================= облегчённые стили: без blur на каждой клавише ================= */
+/* ================= стиль: Матовый (M3 + стекло) ================= */
 .st-matte .k,.st-matte .ib,.st-matte .chip,.st-matte .card,.st-matte .seg div,.st-matte .fc,
-.st-matte #emoBar,.st-matte .tb,.st-matte .bgb,.st-matte .stc,.st-matte .punct-popup,.st-matte .suggestion{
-  background:color-mix(in srgb,var(--key) 62%,transparent);
-  -webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 28%,transparent),0 1px 3px rgba(0,0,0,.05)}
-.st-matte .fn,.st-matte .ib,.st-matte .tb,.st-matte .eb{background:color-mix(in srgb,var(--fn) 72%,transparent)}
-.st-matte .k.down,.st-matte .card:active{background:color-mix(in srgb,var(--press) 82%,transparent)}
+.st-matte #emoBar,.st-matte .tb,.st-matte .bgb,.st-matte .stc{
+  background:color-mix(in srgb,var(--key) 52%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 30%,transparent),0 2px 8px rgba(0,0,0,.06)}
+.st-matte .fn,.st-matte .ib,.st-matte .tb,.st-matte .eb{background:color-mix(in srgb,var(--fn) 62%,transparent)}
+.st-matte .k.down,.st-matte .card:active{background:color-mix(in srgb,var(--press) 78%,transparent)}
 .st-matte .k.pop,.st-matte .enter,.st-matte .shift.on,.st-matte .ib.on,.st-matte .seg div.sel,.st-matte .fc.sel,.st-matte .stc.sel{
   background:color-mix(in srgb,var(--accent) 88%,transparent)}
-.st-matte .sb .cookie{fill:color-mix(in srgb,var(--fn) 78%,transparent)}
+.st-matte .sb .cookie{fill:color-mix(in srgb,var(--fn) 70%,transparent)}
 .st-matte .sb.on .cookie{fill:var(--accent)}
 
-/* Liquid Glass: блики и прозрачность остаются, многократный backdrop-filter убран */
-.st-glass{--gl:rgba(255,255,255,.19);--gl2:rgba(255,255,255,.06);--edge:rgba(255,255,255,.56)}
-.st-glass.dark{--gl:rgba(18,16,28,.46);--gl2:rgba(18,16,28,.26);--edge:rgba(255,255,255,.36)}
-.st-glass.dark .k.down{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(18,16,28,.24))}
+/* ================= стиль: Liquid Glass ================= */
+.st-glass{--gl:rgba(255,255,255,.16);--gl2:rgba(255,255,255,.04);--edge:rgba(255,255,255,.55)}
+/* тёмное стекло: затемняем, чтобы светлые буквы читались на любом фото */
+.st-glass.dark{--gl:rgba(18,16,28,.42);--gl2:rgba(18,16,28,.22);--edge:rgba(255,255,255,.35)}
+.st-glass.dark .k.down{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(18,16,28,.2))}
 .st-glass .k,.st-glass .ib,.st-glass .chip,.st-glass .card,.st-glass .seg div,.st-glass .fc,
-.st-glass #emoBar,.st-glass .tb,.st-glass .eb,.st-glass .bgb,.st-glass .stc,.st-glass .punct-popup,.st-glass .suggestion{
+.st-glass #emoBar,.st-glass .tb,.st-glass .eb,.st-glass .bgb,.st-glass .stc{
   background:linear-gradient(160deg,var(--gl),var(--gl2));color:var(--keyText);
-  -webkit-backdrop-filter:none;backdrop-filter:none;
-  box-shadow:inset 0 1px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.16),0 2px 6px rgba(0,0,0,.1);
-  text-shadow:none}
+  -webkit-backdrop-filter:blur(8px) saturate(1.9) brightness(1.08);backdrop-filter:blur(8px) saturate(1.9) brightness(1.08);
+  box-shadow:inset 0 1.5px 1px var(--edge),inset 0 -1px 1px rgba(255,255,255,.18),
+    inset 0 0 0 1px rgba(255,255,255,.16),0 6px 16px rgba(0,0,0,.14);
+  text-shadow:0 1px 2px rgba(0,0,0,.18)}
 .st-glass .k{border-radius:15px}
 .st-glass .enter{border-radius:20px}
 .st-glass .space,.st-glass .shift.on{border-radius:999px}
 .st-glass .k::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(150deg,rgba(255,255,255,.26),transparent 48%);opacity:.62}
-.st-glass .k.down{background:linear-gradient(160deg,rgba(255,255,255,.32),rgba(255,255,255,.12));
-  transform:scale(1.025);border-radius:18px}
+  background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.35),transparent 55%);opacity:.7;
+  transition:opacity .3s}
+.st-glass .k.down{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.1));
+  transform:scale(1.12);border-radius:20px;
+  -webkit-backdrop-filter:blur(3px) saturate(2.4) brightness(1.2);backdrop-filter:blur(3px) saturate(2.4) brightness(1.2)}
 .st-glass .k.down::before{opacity:1}
-.st-glass .k.down.space{transform:scaleX(1.01) scaleY(1.02)}
+.st-glass .k.down.space{transform:scaleX(1.03) scaleY(1.1)}
 .st-glass .enter,.st-glass .shift.on,.st-glass .ib.on,.st-glass .seg div.sel,.st-glass .fc.sel,.st-glass .stc.sel,.st-glass .k.pop{
-  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 78%,transparent),color-mix(in srgb,var(--accent) 48%,transparent));
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 75%,transparent),color-mix(in srgb,var(--accent) 45%,transparent));
   color:var(--onAccent);text-shadow:none}
-.st-glass .sb .cookie{fill:rgba(255,255,255,.24);stroke:rgba(255,255,255,.5);stroke-width:1}
+.st-glass .sb .cookie{fill:rgba(255,255,255,.2);stroke:rgba(255,255,255,.5);stroke-width:1}
 .st-glass .sb.on .cookie{fill:var(--accent)}
-.st-glass #pv{background:linear-gradient(160deg,rgba(255,255,255,.36),rgba(255,255,255,.14));color:var(--keyText);
-  box-shadow:inset 0 1px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.16)}
-.st-glass .card:active,.st-glass .fc:active{transform:scale(1.02)}
-
-.punct-popup{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(6,34px);gap:4px;padding:7px;
-  border-radius:16px;background:var(--fn);box-shadow:0 5px 16px rgba(0,0,0,.2);touch-action:none}
-.punct-choice{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;font-size:18px;background:var(--key);color:var(--keyText)}
-.punct-choice.active{background:var(--accent);color:var(--onAccent);transform:scale(1.06)}
-.punct-config{display:flex;flex-direction:column;gap:7px}
-.punct-row{display:flex;align-items:center;gap:8px;min-width:0}
-.punct-row strong{width:54px;flex:none;font-size:13px}
-.punct-options{display:flex;flex:1;gap:4px;overflow-x:auto;padding:3px 1px}
-.punct-options::-webkit-scrollbar{display:none}
-.punct-option{min-width:31px;height:32px;padding:0 6px;border-radius:10px;background:var(--key);display:grid;place-items:center;font-size:15px}
-.punct-option.sel{background:var(--accent);color:var(--onAccent)}
-.langset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.lang-option,.setting-row{height:42px;border-radius:14px;background:var(--key);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px}
-.lang-option.sel{background:var(--accent);color:var(--onAccent)}
-.switch{width:36px;height:21px;border-radius:14px;background:var(--fn);position:relative;flex:none}
-.switch::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--keyText);transition:transform .18s}
-.switch.on{background:var(--accent)}
-.switch.on::after{transform:translateX(15px);background:var(--onAccent)}
-.hint{font-size:11px;opacity:.6;padding:7px 4px 2px;line-height:1.35}
-@media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-}
+.st-glass #pv{background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.12));color:var(--keyText);
+  -webkit-backdrop-filter:blur(10px) saturate(2);backdrop-filter:blur(10px) saturate(2);
+  box-shadow:inset 0 1.5px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.2),0 10px 28px rgba(0,0,0,.2)}
+.st-glass .card:active,.st-glass .fc:active{transform:scale(1.04)}
 
 /* ================= настройки: стиль и фон ================= */
 .stl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -315,22 +272,102 @@ body:not(.hasbg).st-glass #bg{background-image:
   justify-content:center;gap:8px;font-size:14px;font-weight:600;transition:transform .4s var(--spring),border-radius .4s var(--spring)}
 .bgb:active{transform:scale(.94);border-radius:12px}
 .bgb svg{width:18px;height:18px}
+
+/* ================= Т9: полоска подсказок ================= */
+#top>.ib,#top>.sb{transition:width .45s var(--spring),margin .45s var(--spring),opacity .2s,transform .45s var(--spring),
+  border-radius .45s var(--spring),background .2s,color .2s}
+#top.typing>.ib,#top.typing>.sb{width:0;margin-right:-8px;opacity:0;transform:scale(.4);pointer-events:none}
+#sugg{flex:1;min-width:0;height:38px;display:none;gap:4px}
+#top.typing #sugg{display:flex}
+#sugg div{flex:1;min-width:0;display:grid;place-items:center;border-radius:19px;font-size:15px;padding:0 6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pop .45s var(--spring) backwards;
+  transition:transform .4s var(--spring),border-radius .4s var(--spring),background .2s}
+#sugg div:nth-child(2){animation-delay:.03s}#sugg div:nth-child(3){animation-delay:.06s}
+#sugg div.fix{background:var(--fn);color:var(--fnText);font-weight:700}
+#sugg div:active{transform:scale(.92);border-radius:10px;background:var(--press)}
+.st-glass #sugg div.fix,.st-matte #sugg div.fix{background:color-mix(in srgb,var(--fn) 65%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.k.fixed{animation:fixed .6s var(--spring)}
+@keyframes fixed{30%{transform:scale(1.06)}}
+
+/* ================= переводчик ================= */
+#trBar{flex:none;display:flex;flex-direction:column;gap:6px;animation:panelIn .5s var(--spring)}
+.trh{display:flex;align-items:center;gap:6px;height:32px}
+.trsrc{flex:none;height:32px;padding:0 12px;border-radius:16px;display:grid;place-items:center;font-size:13px;font-weight:700;
+  background:var(--fn);color:var(--fnText)}
+.trsw{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--keyText);
+  transition:transform .5s var(--spring)}
+.trsw:active{transform:rotate(180deg)}
+.trsw svg{width:20px;height:20px}
+.trl{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;touch-action:pan-x}
+.trl::-webkit-scrollbar{display:none}
+.trl div{flex:none;height:32px;padding:0 12px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:600;
+  background:var(--key);transition:border-radius .45s var(--spring),background .2s,color .2s,transform .3s var(--spring)}
+.trl div:active{transform:scale(.9)}
+.trl div.sel{background:var(--accent);color:var(--onAccent);border-radius:16px}
+.trx{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fn);color:var(--fnText)}
+.trx svg{width:16px;height:16px}
+.trbox{display:flex;flex-direction:column;border-radius:18px;background:var(--key);padding:7px 12px;gap:2px;min-height:54px}
+.trin{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr}
+.trin .ph{opacity:.45}
+.trin .cur{display:inline-block;width:2px;height:17px;margin-left:1px;vertical-align:-3px;background:var(--accent);
+  border-radius:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.trout{font-size:15px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-height:19px;animation:fade .3s}
+.trout small{font-weight:500;opacity:.6;font-size:12px;color:var(--keyText)}
+.st-matte .trbox,.st-matte .trl div,.st-matte .trsrc,.st-matte .trx,
+.st-glass .trbox,.st-glass .trl div,.st-glass .trsrc,.st-glass .trx{
+  background:color-mix(in srgb,var(--key) 45%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.35)}
+.st-matte .trl div.sel,.st-glass .trl div.sel{background:var(--accent)}
+
+/* ================= настройки: переключатели ================= */
+.tgr{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 6px 0 12px;border-radius:16px;
+  background:var(--key);margin-bottom:6px;font-size:14px;font-weight:600}
+.tgr small{display:block;font-size:11px;font-weight:500;opacity:.6}
+.tg{position:relative;width:52px;height:32px;border-radius:16px;background:var(--fn);transition:background .25s;flex:none}
+.tg::after{content:"";position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:var(--fnText);opacity:.6;
+  transition:all .5s var(--spring)}
+.tg.on{background:var(--accent)}
+.tg.on::after{left:24px;top:4px;width:24px;height:24px;background:var(--onAccent);opacity:1}
+.tgr:active .tg::after{width:28px;height:28px;top:2px}
+.st-matte .tgr,.st-glass .tgr{background:color-mix(in srgb,var(--key) 50%,transparent);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+
+/* ================= панелька знаков (зажатая точка) ================= */
+#popm{position:fixed;z-index:11;display:none;flex-direction:column;gap:2px;padding:6px;border-radius:24px;
+  background:var(--key);color:var(--keyText);box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none}
+#popm.show{display:flex;animation:popIn .45s var(--spring)}
+@keyframes popIn{from{opacity:0;transform:translateY(12px) scale(.6)}}
+#popm .pr{display:flex;justify-content:center;gap:2px}
+#popm [data-c]{width:42px;height:50px;display:grid;place-items:center;font-size:24px;border-radius:14px;
+  transition:background .15s,color .15s,border-radius .4s var(--spring),transform .4s var(--spring)}
+#popm [data-c].on{background:var(--accent);color:var(--onAccent);border-radius:21px;transform:scale(1.08)}
+.st-matte #popm,.st-glass #popm{background:color-mix(in srgb,var(--key) 60%,transparent);
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.45),0 10px 30px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
 <div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 <div id="pv"></div>
-<div id="punctPopup" class="punct-popup hidden"></div>
 
 <div id="top">
   <div class="ib" id="clipBtn"></div>
   <div class="ib" id="emoBtn"></div>
+  <div class="ib" id="trBtn"></div>
   <div class="sb" id="setBtn"></div>
-  <div class="ib hidden suggest-close" id="suggestClose" aria-label="Скрыть автоподбор">&lt;</div>
+  <div id="sugg"></div>
   <div class="chip hidden" id="chip"><span id="chipText"></span></div>
 </div>
 
-<div id="suggestBar" class="hidden" aria-label="Подсказки"></div>
+<div id="trBar" class="hidden">
+  <div class="trh"><div class="trsrc" id="trSrc"></div><div class="trsw" id="trSwap"></div>
+    <div class="trl" id="trLangs"></div><div class="trx" id="trClose"></div></div>
+  <div class="trbox" id="trBox"><div class="trin" id="trIn"></div><div class="trout" id="trOut"></div></div>
+</div>
+
 <div id="keys"></div>
 
 <div id="emoPanel" class="hidden">
@@ -343,12 +380,9 @@ body:not(.hasbg).st-glass #bg{background-image:
   <div class="sec">Фон</div><div class="bgr" id="bgRow"></div>
   <div class="sec">Цвет</div><div class="sw" id="swatches"></div>
   <div class="sec">Тема</div><div class="seg" id="modeSeg"></div>
+  <div class="sec">Размер клавиш</div><div class="seg" id="sizeSeg"></div>
+  <div class="sec">Т9</div><div id="t9"></div>
   <div class="sec">Шрифт</div><div class="fonts" id="fonts"></div>
-  <div class="sec">Языки клавиатуры</div><div class="langset" id="languageSettings"></div>
-  <div class="sec">Знаки слева и справа от пробела</div><div class="punct-config" id="punctConfig"></div>
-  <div class="sec">Ввод</div><div class="setting-row" id="autocorrectOption"><span>Автокоррекция и подсказки</span><span class="switch"></span></div>
-  <div class="setting-row" id="t9Option"><span>Режим T9 · цифровая клавиатура</span><span class="switch"></span></div>
-  <div class="hint">Свайп по пробелу переключает включённые языки. Долгое нажатие на знаки открывает набор символов. Удерживай буквы верхнего ряда для цифр 1–10.</div>
 </div>
 
 <div id="clipPanel" class="hidden">
@@ -357,6 +391,7 @@ body:not(.hasbg).st-glass #bg{background-image:
 </div>
 
 <script src="emoji.js"></script>
+<script src="dict.js"></script>
 <script>
 // ---------- пружины: считаем настоящую физику и превращаем в CSS-кривую ----------
 (function () {
@@ -378,10 +413,6 @@ const A = window.Android || (() => {
   let clips = ['Привет! Это пример текста из буфера', 'https://example.com', 'Встреча в 15:00 у главного входа'];
   return {
     type: t => console.log('type', t), backspace() {}, enter() {}, haptic() {}, switchIme() {},
-    space() { console.log('space'); }, moveCursor() {}, setLanguage() {}, requestSuggestions() {},
-    t9Suggestions: () => '[]', commitT9Word: w => console.log('T9 word', w),
-    acceptSuggestion: w => console.log('accept suggestion', w), recordT9Correction() {},
-    replaceCurrentWord: w => console.log('replace word', w),
     getClips: () => JSON.stringify(clips), lastClipAge: () => 0,
     pasteClip: i => console.log('paste', clips[i]),
     deleteClip: i => { clips.splice(i, 1); onClipsChanged(); },
@@ -412,42 +443,17 @@ const ENTER = {
 
 // ---------- раскладки ----------
 const LAYOUTS = {
-  uk: ['йцукенгшщзхї', 'фівапролджє', 'ячсмитьбюґ'],
-  ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю'],
   en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+  ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю'],
 };
 const SYM  = ['1234567890', '@#$_&-+()/', '*"\':;!?'];
 const SYM2 = ['~`|•√π÷×¶∆', '£€¥^°={}\\', '%©®™✓[]'];
 const ALT  = { 'е': 'ё', 'ь': 'ъ' };   // долгое нажатие
-const LANGUAGE_NAMES = { uk: 'Українська', ru: 'Русский', en: 'English' };
-const LANGUAGE_ORDER = ['uk', 'ru', 'en'];
-const PUNCTUATION = [",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "\"", "'", "@", "#", "$", "%", "&", "/"];
+
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let lang = store('lang') || 'uk';
-let enabledLanguages = ['uk', 'ru', 'en'];
-try {
-  const savedLanguages = JSON.parse(store('enabledLanguages') || '["uk","ru","en"]');
-  if (Array.isArray(savedLanguages)) enabledLanguages = LANGUAGE_ORDER.filter(x => savedLanguages.includes(x));
-} catch (e) {}
-// One-time migration: enable Ukrainian and make it the default for existing installs too.
-if (store('languageDefaultsV2') !== '1') {
-  enabledLanguages = LANGUAGE_ORDER.slice();
-  lang = 'uk';
-  store('enabledLanguages', JSON.stringify(enabledLanguages));
-  store('lang', lang);
-  store('languageDefaultsV2', '1');
-}
-if (!enabledLanguages.length) enabledLanguages = ['uk'];
-if (!enabledLanguages.includes(lang)) lang = enabledLanguages[0];
-let punctLeft = store('punctLeft') || ',';
-let punctRight = store('punctRight') || '.';
-if (!PUNCTUATION.includes(punctLeft)) punctLeft = ',';
-if (!PUNCTUATION.includes(punctRight)) punctRight = '.';
-let t9Sequence = '';
-let t9Candidates = [];
-let privacyMode = false;
+let lang = store('lang') || 'en';
 let layer = 'abc';          // abc | sym | sym2
 let shift = 0;              // 0 выкл, 1 одна буква, 2 caps lock
 let lastShift = 0;
@@ -460,8 +466,7 @@ const $ = id => document.getElementById(id);
 const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
 const setPanel = $('setPanel'), setBtn = $('setBtn');
 const emoBtn = $('emoBtn'), emoPanel = $('emoPanel'), emoGrid = $('emoGrid'), emoBar = $('emoBar');
-const clipBtn = $('clipBtn'), chip = $('chip'), topEl = $('top');
-const suggestBar = $('suggestBar'), suggestClose = $('suggestClose'), punctPopup = $('punctPopup');
+const clipBtn = $('clipBtn'), chip = $('chip');
 clipBtn.innerHTML = ICON.clip;
 chip.insertAdjacentHTML('afterbegin', ICON.clip);
 
@@ -470,33 +475,6 @@ function key(k, label, cls = '', extra = '') {
 }
 
 function render() {
-  const languageLabel = LANGUAGE_NAMES[lang] || lang.toUpperCase();
-  if (cfg.t9Mode && layer === 'abc' && !privacyMode) {
-    const labels = lang === 'ru'
-      ? ['.,?!', 'АБВГ', 'ДЕЁЖЗ', 'ИЙКЛ', 'МНОП', 'РСТУ', 'ФХЦЧ', 'ШЩЪЫ', 'ЬЭЮЯ']
-      : lang === 'uk'
-        ? ['.,?!', 'АБВГҐ', 'ДЕЄЖЗ', 'ИІЇЙ', 'КЛМН', 'ОПРС', 'ТХУФ', 'ЦЧШЩ', 'ЬЮЯ']
-        : ['.,?!', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
-    const t9Key = (digit, label, extra = '') =>
-      key('t9-' + digit, `<b>${digit}</b><small>${label}</small>`, 'ch t9-key', extra);
-    const t9Rows = [
-      [t9Key(1, labels[0], 'data-punct="right"'), t9Key(2, labels[1]), t9Key(3, labels[2])],
-      [t9Key(4, labels[3]), t9Key(5, labels[4]), t9Key(6, labels[5])],
-      [t9Key(7, labels[6]), t9Key(8, labels[7]), t9Key(9, labels[8])],
-      [key('sym', '*', 'fn t9-action'),
-       key('space', `<b>0</b><span>${esc(languageLabel)} ↔</span>`, 'space t9-zero'),
-       key('bksp', ICON.bksp, 'fn t9-action'),
-       key('enter', ENTER[enterKind] || ENTER.enter, 'enter t9-action')]
-    ];
-    keysEl.innerHTML = t9Rows.map(row => '<div class="row t9-row">' + row.join('') + '</div>').join('');
-    const sig = 't9' + lang;
-    if (sig !== lastSig) {
-      keysEl.classList.remove('cascade'); void keysEl.offsetWidth; keysEl.classList.add('cascade');
-      lastSig = sig;
-    }
-    return;
-  }
-
   const rows = layer === 'abc' ? LAYOUTS[lang] : layer === 'sym' ? SYM : SYM2;
   const pad = layer === 'abc' && lang === 'en';
   let h = '';
@@ -504,35 +482,33 @@ function render() {
     h += '<div class="row">';
     if (i === 2) {
       h += layer === 'abc' ? key('shift', ICON.shift, 'fn w15 shift')
-         : layer === 'sym' ? key('sym2', esc('=\\\\<'), 'fn w15')
+         : layer === 'sym' ? key('sym2', esc('=\\<'), 'fn w15')
          : key('sym', '?123', 'fn w15');
     }
     if (i === 1 && pad) h += '<div class="half"></div>';
-    [...r].forEach((c, col) => {
+    for (const c of r) {
       const alt = ALT[c];
-      const num = i === 0 && col < 10 ? String(col + 1) : '';
-      const marks = (num ? `<i class="num-mark">${num}</i>` : '')
-        + (alt ? `<i class="alt-mark">${esc(alt)}</i>` : '');
-      const attrs = [alt ? `data-alt="${esc(alt)}"` : '', num ? `data-num="${num}"` : ''].filter(Boolean).join(' ');
-      h += key(c, esc(c) + marks, 'ch', attrs);
-    });
+      h += key(c, esc(c) + (alt ? `<i>${esc(alt)}</i>` : ''), 'ch', alt ? `data-alt="${esc(alt)}"` : '');
+    }
     if (i === 1 && pad) h += '<div class="half"></div>';
     if (i === 2) h += key('bksp', ICON.bksp, 'fn w15');
     h += '</div>';
   });
-  const abcLabel = lang === 'en' ? 'ABC' : 'АБВ';
+  const abcLabel = lang === 'ru' ? 'АБВ' : 'ABC';
   h += '<div class="row">'
      + key(layer === 'abc' ? 'sym' : 'abc', layer === 'abc' ? '?123' : abcLabel, 'fn w15')
-     + key('punct-left', esc(punctLeft), 'ch punct', 'data-punct="left"')
-     + key('space', `<span>${esc(languageLabel)} ↔</span>`, 'space')
-     + key('punct-right', esc(punctRight), 'ch punct', 'data-punct="right"')
+     + key('lang', ICON.globe, 'fn', 'data-long="ime"')
+     + key(',', ',', 'ch')
+     + key('space', `<span>${lang === 'ru' ? 'Русский' : 'English'}</span>`, 'space')
+     + key('.', '.', 'ch', 'data-pop="punct"')
      + key('enter', ENTER[enterKind] || ENTER.enter, 'enter w15')
      + '</div>';
   keysEl.innerHTML = h;
+  // смена раскладки/языка — ряды "въезжают" на пружине
   const sig = layer + lang;
   if (sig !== lastSig) {
     keysEl.classList.remove('cascade'); void keysEl.offsetWidth; keysEl.classList.add('cascade');
-    if (lastSig && lastSig.slice(-2) !== lang) keysEl.querySelector('.space')?.classList.add('swap');
+    if (lastSig && lastSig.slice(-2) !== lang) keysEl.querySelector('.space').classList.add('swap');
     lastSig = sig;
   }
   applyCase();
@@ -557,6 +533,272 @@ function applyCase() {
 }
 
 // ---------- нажатия ----------
+
+// =====================================================================
+// вывод текста: в приложение или (в режиме переводчика) во внутреннюю строку
+// =====================================================================
+const topEl = $('top');
+const tr = { on: false, buf: '', to: 'en', id: 0, out: '', outFor: null, status: '', t: 0, req: {}, wantCommit: false };
+const OUT = {
+  type(t) { lastCorr = null; if (tr.on) { tr.buf += t; trChanged(); } else A.type(t); },
+  backspace() { if (tr.on) { tr.buf = Array.from(tr.buf).slice(0, -1).join(''); trChanged(); } else A.backspace(); },
+  enter() { lastCorr = null; if (tr.on) trCommit(); else A.enter(); },
+  replace(len, text) {
+    if (tr.on) { tr.buf = tr.buf.slice(0, tr.buf.length - len) + text; trChanged(); }
+    else if (A.replaceWord) A.replaceWord(len, text);
+  },
+};
+
+// =====================================================================
+// Т9: подсказки слов и автозамена
+// =====================================================================
+let sugOn = true, curWord = '', lastCorr = null, fixTarget = null, sugList = [], noFix = '';
+const DIC = {};
+// английские сокращения (в словаре субтитров их нет) и частые ошибки без апострофа
+const EN_SHORT = "don't i'm it's can't that's you're i'll didn't what's let's i've doesn't isn't we're there's won't he's "
+  + "they're she's wasn't couldn't wouldn't haven't you'll aren't i'd shouldn't you've we'll who's here's weren't "
+  + "we've they'll hasn't ain't you'd where's how's he'll she'll they've they'd we'd y'all";
+const EN_FIX = { i: 'I', im: "I'm", ive: "I've", ill: "I'll", id: "I'd", dont: "don't", cant: "can't", didnt: "didn't",
+  doesnt: "doesn't", isnt: "isn't", wasnt: "wasn't", thats: "that's", whats: "what's", youre: "you're", theyre: "they're",
+  couldnt: "couldn't", wouldnt: "wouldn't", shouldnt: "shouldn't", havent: "haven't", arent: "aren't", werent: "weren't",
+  hasnt: "hasn't", lets: "let's", wont: "won't", theres: "there's", heres: "here's" };
+// сленг, который Т9 не должен "исправлять"
+const SLANG = {
+  en: 'ok okay lol omg btw idk tbh imo lmao brb ty np pls plz thx ya yea yeah nah gonna wanna gotta bruh fr ngl rn tho cuz ur u gg wyd hbu ikr smh',
+  ru: 'ок окей спс пж пжлст хз кст мб крч кароч норм оч прив пон чел щас лол кек имхо лс тг тгк гс дз инст тикток мем рил кринж вайб изи го ладн нзч сс збс плз ясн',
+};
+function dict(l) {
+  if (DIC[l]) return DIC[l];
+  const words = ((l === 'en' ? EN_SHORT + ' ' : '') + DICT[l]).split(' ');
+  const rank = new Map();
+  words.forEach((w, i) => { if (!rank.has(w)) rank.set(w, i); });
+  const safe = new Set(SLANG[l].split(' '));
+  for (const w of safe) if (!rank.has(w)) rank.set(w, 5000);
+  return (DIC[l] = { words, rank, safe, bad: new Set(DICT_BAD[l].split(' ')) });
+}
+// соседние клавиши — промах пальцем
+const ADJ = {};
+for (const rows of [['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю']]) {
+  rows.forEach((row, ri) => [...row].forEach((c, ci) => {
+    const n = ADJ[c] = new Set([row[ci - 1], row[ci + 1]]);
+    for (const o of [rows[ri - 1], rows[ri + 1]]) if (o) { n.add(o[ci - 1]); n.add(o[ci]); n.add(o[ci + 1]); }
+  }));
+}
+// отличие максимум в одну букву. Возвращает "штраф" (0 — не похоже):
+// пропущенная буква и перестановка — 1, соседняя клавиша — 2.5, лишняя буква — 3, любая замена — 5
+function near1(a, b) {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return 0;
+  let i = 0;
+  while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb) {
+    if (a.slice(i + 1) === b.slice(i + 1)) return ADJ[a[i]] && ADJ[a[i]].has(b[i]) ? 2.5 : 5;
+    return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2) ? 1 : 0;
+  }
+  if (la > lb) return a.slice(i + 1) === b.slice(i) ? 3 : 0;
+  return a.slice(i) === b.slice(i + 1) ? 1 : 0;
+}
+function matchCase(src, w) {
+  if (src.length > 1 && src === src.toUpperCase() && src !== src.toLowerCase()) return w.toUpperCase();
+  if (src[0] !== src[0].toLowerCase()) return w[0].toUpperCase() + w.slice(1);
+  return w;
+}
+function computeSug(word) {
+  const lw = word.toLowerCase().replace(/ё/g, 'е');
+  const L = /[а-я]/.test(lw) ? 'ru' : /[a-z]/.test(lw) ? 'en' : null;
+  if (!L || typeof DICT === 'undefined') return { list: [], fix: null };
+  const D = dict(L), r = D.rank.get(lw);
+  let valid = r !== undefined;
+  const comps = [];
+  let fixes = [];
+  for (const w of D.words) {
+    if (comps.length >= 3) break;
+    if (w.length > lw.length && w.startsWith(lw) && !D.bad.has(w)) comps.push(w);
+  }
+  // редкое "слово" (мусор из субтитров вроде helo) рядом с очень частым — считаем опечаткой
+  const weak = valid && r > 15000 && !D.bad.has(lw) && !D.safe.has(lw);
+  if ((!valid || weak) && lw.length >= 2) {
+    const cand = [];
+    for (let i = 0; i < D.words.length && cand.length < 12; i++) {
+      const w = D.words[i];
+      if (w === lw || D.bad.has(w)) continue;
+      const pen = near1(lw, w);
+      if (pen) cand.push([w, (i + 50) * pen]);
+    }
+    fixes = cand.sort((x, y) => x[1] - y[1]).slice(0, 3).map(x => x[0]);
+    if (weak) { fixes = fixes.filter(w => D.rank.get(w) * 20 < r); if (fixes.length) valid = false; }
+  }
+  let forced = null;
+  if (L === 'en' && EN_FIX[lw] && word !== EN_FIX[lw]) { forced = EN_FIX[lw]; fixes = [forced, ...fixes]; valid = false; }
+  const raw = valid ? [word, ...comps] : fixes.length ? [fixes[0], word, ...fixes.slice(1), ...comps] : [word, ...comps];
+  const fix = forced ? (word === word.toUpperCase() && word.length > 1 ? forced.toUpperCase() : forced)
+    : !valid && lw.length >= 3 && fixes.length ? matchCase(word, fixes[0]) : null;
+  const seen = new Set(), list = [];
+  for (const w of raw) {
+    const c = w === word ? w : w === forced ? (fix || w) : matchCase(word, w);
+    const key = c.toLowerCase();
+    if (!seen.has(key)) { seen.add(key); list.push(c); }
+    if (list.length === 3) break;
+  }
+  return { list, fix };
+}
+function onWord(w) { if (!tr.on) setWord(w); }
+function setWord(w) {
+  if (w.toLowerCase() !== noFix) noFix = '';
+  curWord = w;
+  if (!cfg.sugg || !sugOn || !w || panel) { sugList = []; fixTarget = null; }
+  else {
+    const r = computeSug(w);
+    sugList = r.list;
+    fixTarget = cfg.autofix && r.fix && w.toLowerCase() !== noFix ? r.fix : null;
+  }
+  renderSug();
+}
+function renderSug() {
+  const box = $('sugg');
+  box.innerHTML = sugList.map(x =>
+    `<div class="${x === fixTarget ? 'fix' : ''}" data-s="${esc(x)}">${esc(x)}</div>`).join('');
+  updateChip();
+}
+function setSuggest(on) { sugOn = !!on; setWord(curWord); }
+$('sugg').addEventListener('click', e => {
+  const c = e.target.closest('[data-s]');
+  if (!c) return;
+  A.haptic();
+  lastCorr = null;
+  OUT.replace(curWord.length, c.dataset.s + ' ');
+  if (tr.on) setWord('');
+});
+// пробел: если слово с опечаткой — заменяем на исправленное
+function pressSpace() {
+  if (fixTarget && curWord && fixTarget !== curWord) {
+    const orig = curWord, fixed = fixTarget;
+    OUT.replace(curWord.length, fixed + ' ');
+    lastCorr = { orig, fixed };
+    const sp = keysEl.querySelector('.space');
+    if (sp) { sp.classList.remove('fixed'); void sp.offsetWidth; sp.classList.add('fixed'); }
+  } else OUT.type(' ');
+}
+// ⌫ сразу после автозамены — возвращает как было
+function smartBackspace() {
+  if (lastCorr) {
+    const { orig, fixed } = lastCorr;
+    lastCorr = null;
+    noFix = orig.toLowerCase();
+    OUT.replace(fixed.length + 1, orig);
+    return;
+  }
+  OUT.backspace();
+}
+
+// =====================================================================
+// переводчик: пишешь внутри клавиатуры, перевод вставляется в приложение
+// =====================================================================
+const LANGS = [['en', 'English'], ['ru', 'Русский'], ['th', 'ไทย'], ['es', 'Español'], ['de', 'Deutsch'],
+  ['fr', 'Français'], ['it', 'Italiano'], ['tr', 'Türkçe'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어']];
+const trBtn = $('trBtn');
+trBtn.innerHTML = S('<path d="M3 5h10M8 3v2M5 5c.6 3 2.6 5.6 5.5 7M11 5c-.8 3.4-3.2 6.2-7 7.6"/><path d="M12.5 21l4.25-10L21 21M14 17.5h5.5"/>', true);
+$('trSwap').innerHTML = S('<path d="M7 7h12l-3-3M17 17H5l3 3"/>', true);
+$('trClose').innerHTML = ICON.close;
+try { const t = store('trTo'); if (t) tr.to = t; } catch (e) {}
+
+function openTr(on) {
+  tr.on = on;
+  if (on) {
+    tr.buf = ''; tr.out = ''; tr.outFor = null; tr.status = '';
+    if (tr.to === lang) tr.to = lang === 'ru' ? 'en' : 'ru';
+    if (panel) openPanel(false);
+  }
+  $('trBar').classList.toggle('hidden', !on);
+  trBtn.classList.toggle('on', on);
+  applySize();
+  renderTr();
+  setWord('');
+  if (on) autoCaps(true, true);
+}
+function renderTr() {
+  if (!tr.on) return;
+  $('trSrc').textContent = lang.toUpperCase();
+  $('trLangs').innerHTML = LANGS.filter(([id]) => id !== lang)
+    .map(([id, n]) => `<div class="${tr.to === id ? 'sel' : ''}" data-l="${id}">${n}</div>`).join('');
+  renderTrIn(); renderTrOut();
+}
+function renderTrIn() {
+  $('trIn').innerHTML = (tr.buf ? esc(tr.buf) : `<span class="ph">${lang === 'ru' ? 'Пиши по-русски…' : 'Type in English…'}</span>`)
+    + '<span class="cur"></span>';
+  $('trIn').scrollLeft = 1e6;
+}
+function renderTrOut() {
+  const o = $('trOut');
+  if (tr.status === 'load') o.innerHTML = '<small>Скачиваю язык… (один раз, около 30 МБ)</small>';
+  else if (tr.status === 'offline') o.innerHTML = '<small>Нужен интернет, чтобы один раз скачать язык</small>';
+  else if (tr.status === 'error') o.innerHTML = '<small>Не получилось перевести</small>';
+  else if (tr.out && tr.buf.trim()) o.innerHTML = esc(tr.out) + ' <small>· ↵ вставить</small>';
+  else o.innerHTML = '';
+}
+function trRequest() {
+  clearTimeout(tr.t); tr.t = 0;
+  const text = tr.buf.trim();
+  if (!text) return;
+  const id = ++tr.id;
+  tr.req[id] = tr.buf;
+  if (A.translate) A.translate(id, text, lang, tr.to);
+  else onTranslated(id, text);
+}
+function trChanged() {
+  renderTrIn();
+  setWord((tr.buf.match(/[\p{L}'-]+$/u) || [''])[0]);
+  autoCaps(tr.buf === '' || /[.!?]\s+$/.test(tr.buf), true);
+  clearTimeout(tr.t);
+  if (!tr.buf.trim()) { tr.out = ''; tr.outFor = null; tr.status = ''; renderTrOut(); return; }
+  tr.t = setTimeout(trRequest, 350);
+}
+function onTranslated(id, text) {
+  if (id !== tr.id) return;
+  tr.out = text || ''; tr.outFor = tr.req[id]; tr.status = '';
+  tr.req = {};
+  renderTrOut();
+  if (tr.wantCommit) { tr.wantCommit = false; trCommit(); }
+}
+function onTrStatus(st) { tr.status = st; renderTrOut(); }
+function trCommit() {
+  if (!tr.buf.trim()) return;
+  if (tr.outFor !== tr.buf || !tr.out) { tr.wantCommit = true; trRequest(); return; }
+  A.type(tr.out.trim() + ' ');
+  tr.buf = ''; tr.out = ''; tr.outFor = null;
+  renderTrIn(); renderTrOut(); setWord('');
+  autoCaps(true, true);
+}
+trBtn.addEventListener('click', () => { A.haptic(); openTr(!tr.on); });
+$('trClose').addEventListener('click', () => { A.haptic(); openTr(false); });
+$('trBox').addEventListener('click', () => { if (tr.out) { A.haptic(); trCommit(); } });
+$('trSwap').addEventListener('click', () => {
+  A.haptic();
+  const prev = lang;
+  press('lang');
+  tr.to = prev;
+  store('trTo', tr.to);
+  renderTr(); trChanged();
+});
+$('trLangs').addEventListener('click', e => {
+  const c = e.target.closest('[data-l]');
+  if (!c) return;
+  A.haptic();
+  tr.to = c.dataset.l; store('trTo', tr.to);
+  renderTr();
+  if (tr.buf.trim()) trRequest();
+});
+
+// =====================================================================
+// размер клавиш
+// =====================================================================
+const SIZES = { s: { h: 256, fs: 0.92, name: 'Маленькие' }, m: { h: 292, fs: 1, name: 'Обычные' }, l: { h: 336, fs: 1.1, name: 'Большие' } };
+function applySize() {
+  const z = SIZES[cfg.size] || SIZES.m;
+  document.documentElement.style.setProperty('--fs', z.fs);
+  if (A.setHeight) A.setHeight(z.h + (tr.on ? 96 : 0), !tr.on);
+}
+
 const active = new Map();
 
 keysEl.addEventListener('pointerdown', e => {
@@ -567,88 +809,26 @@ keysEl.addEventListener('pointerdown', e => {
   el.classList.add('down');
   if (el.classList.contains('ch')) showPreview(el);
   A.haptic();
-  const state = {
-    el, k: el.dataset.k, t: 0, r: 0, done: false, at: performance.now(),
-    startX: e.clientX, startY: e.clientY, dx: 0, swiped: false,
-    picker: false, side: el.dataset.punct || '', selectedOption: null,
-    cursorMode: false, cursorTimer: 0, cursorLastX: e.clientX
-  };
-  active.set(e.pointerId, state);
+  const s = { el, k: el.dataset.k, t: 0, r: 0, done: false, at: performance.now() };
+  active.set(e.pointerId, s);
 
-  if (state.k === 'space') {
-    state.cursorTimer = setTimeout(() => {
-      if (!active.has(e.pointerId) || state.swiped) return;
-      state.cursorMode = true;
-      state.cursorLastX = state.startX;
-      state.el.classList.add('cursor-mode');
-      const span = state.el.querySelector('span');
-      if (span) span.textContent = '↔';
-      A.haptic();
-    }, 360);
-  }
-
-  if (state.k === 'bksp') {
-    backspaceCurrent();
-    state.t = setTimeout(() => { state.r = setInterval(backspaceCurrent, 50); }, 420);
-  } else if (el.dataset.punct) {
-    state.t = setTimeout(() => {
-      state.done = true;
-      state.picker = true;
-      A.haptic();
-      openPunctPicker(el);
-    }, 390);
-  } else if (el.dataset.alt || el.dataset.long || el.dataset.num) {
-    state.t = setTimeout(() => {
-      state.done = true;
+  if (s.k === 'bksp') {
+    smartBackspace();
+    s.t = setTimeout(() => { s.r = setInterval(() => OUT.backspace(), 50); }, 420);
+  } else if (el.dataset.pop) {
+    // зажатая точка: панелька со знаками препинания
+    s.t = setTimeout(() => { s.done = true; openPop(el, s); }, 350);
+  } else if (el.dataset.alt || el.dataset.long) {
+    s.t = setTimeout(() => {
+      s.done = true;
       A.haptic();
       el.classList.add('pop');
-      if (el.dataset.num && el.dataset.alt) {
-        state.picker = true;
-        const alternate = shift ? el.dataset.alt.toUpperCase() : el.dataset.alt;
-        openChoicePicker(el, [el.dataset.num, alternate]);
-        state.selectedOption = el.dataset.num;
-      } else if (el.dataset.num) {
-        if (pvKey === el) pv.textContent = el.dataset.num;
-        typeChar(el.dataset.num);
-      } else if (el.dataset.alt) {
-        if (pvKey === el) pv.textContent = shift ? el.dataset.alt.toUpperCase() : el.dataset.alt;
-        typeChar(el.dataset.alt);
-      } else if (el.dataset.long === 'ime') A.switchIme();
-    }, 390);
-  } else if (state.k !== 'space') {
-    press(state.k);
-  }
-});
-
-window.addEventListener('pointermove', e => {
-  const state = active.get(e.pointerId);
-  if (!state) return;
-  if (state.k === 'space') {
-    state.dx = e.clientX - state.startX;
-    const dy = Math.abs(e.clientY - state.startY);
-    if (state.cursorMode) {
-      const delta = e.clientX - state.cursorLastX;
-      if (dy < 34 && Math.abs(delta) >= 12) {
-        const steps = Math.min(8, Math.floor(Math.abs(delta) / 12));
-        const direction = delta > 0 ? 1 : -1;
-        A.moveCursor(direction, steps);
-        state.cursorLastX += direction * steps * 12;
-      }
-    } else if (Math.abs(state.dx) > 42 && dy < 34) {
-      state.swiped = true;
-      clearTimeout(state.cursorTimer);
-      state.el.classList.add('pop');
-      const next = languageAtOffset(state.dx < 0 ? 1 : -1);
-      const span = state.el.querySelector('span');
-      if (span) span.textContent = (LANGUAGE_NAMES[next] || next) + ' ↔';
-    }
-  }
-  if (state.picker) {
-    const option = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-picker-option]');
-    state.selectedOption = option ? option.dataset.pickerOption : null;
-    punctPopup.querySelectorAll('[data-picker-option]').forEach(node => {
-      node.classList.toggle('active', node.dataset.pickerOption === state.selectedOption);
-    });
+      if (el.dataset.alt && pvKey === el) pv.textContent = shift ? el.dataset.alt.toUpperCase() : el.dataset.alt;
+      if (el.dataset.alt) typeChar(el.dataset.alt);
+      else if (el.dataset.long === 'ime') A.switchIme();
+    }, 400);
+  } else {
+    press(s.k);
   }
 });
 
@@ -679,29 +859,6 @@ function hidePreview(el) {
   pvT = setTimeout(() => { pv.classList.remove('show'); pvKey = null; }, 70);
 }
 
-function openChoicePicker(el, choices) {
-  const cols = Math.min(6, choices.length);
-  punctPopup.innerHTML = choices.map((value, i) =>
-    `<div class="punct-choice ${i === 0 ? 'active' : ''}" data-picker-option="${esc(value)}">${esc(value)}</div>`
-  ).join('');
-  punctPopup.style.gridTemplateColumns = `repeat(${cols},34px)`;
-  const r = el.getBoundingClientRect();
-  const width = cols * 34 + (cols - 1) * 4 + 14;
-  const popupRows = Math.ceil(choices.length / cols);
-  const height = popupRows * 34 + (popupRows - 1) * 4 + 14;
-  const left = Math.max(4, Math.min(innerWidth - width - 4, r.left + r.width / 2 - width / 2));
-  const top = r.top - height - 7 >= 4 ? r.top - height - 7 : Math.min(innerHeight - height - 4, r.bottom + 7);
-  punctPopup.style.left = left + 'px';
-  punctPopup.style.top = top + 'px';
-  punctPopup.classList.remove('hidden');
-}
-function openPunctPicker(el) { openChoicePicker(el, PUNCTUATION); }
-function closePunctPicker() {
-  punctPopup.classList.add('hidden');
-  punctPopup.innerHTML = '';
-  punctPopup.style.gridTemplateColumns = '';
-}
-
 function nearestKey(x, y, row) {
   // внутри ряда (щель, пустой край) — ближайшая клавиша ряда; между рядами — не дальше ~40px
   let best = null, bd = row ? Infinity : 1600;
@@ -716,8 +873,8 @@ function nearestKey(x, y, row) {
 
 // клавиатура спряталась посреди нажатия — гасим всё (иначе ⌫ стирает бесконечно)
 function releaseAll() {
+  closePop();
   pv.classList.remove('show'); pvKey = null;
-  closePunctPicker();
   if (typeof stopEmoBksp === 'function') stopEmoBksp();
   for (const s of active.values()) { clearTimeout(s.t); clearInterval(s.r); s.el.classList.remove('down', 'pop'); }
   active.clear();
@@ -726,45 +883,56 @@ window.addEventListener('blur', releaseAll);
 document.addEventListener('visibilitychange', releaseAll);
 
 function release(e) {
-  const state = active.get(e.pointerId);
-  if (!state) return;
+  const s = active.get(e.pointerId);
+  if (!s) return;
   active.delete(e.pointerId);
-  clearTimeout(state.t);
-  clearTimeout(state.cursorTimer);
-  clearInterval(state.r);
-
-  if (e.type === 'pointerup') {
-    if (state.picker) {
-      if (state.selectedOption) {
-        A.haptic();
-        A.type(state.selectedOption);
-        scheduleSuggestions();
-      }
-      closePunctPicker();
-    } else if (state.k === 'space') {
-      if (state.cursorMode) {
-        const span = state.el.querySelector('span');
-        if (span) span.textContent = (LANGUAGE_NAMES[lang] || lang.toUpperCase()) + ' ↔';
-      } else if (state.swiped) switchLanguage(state.dx < 0 ? 1 : -1);
-      else press('space');
-    } else if ((state.el.dataset.alt || state.el.dataset.long || state.el.dataset.num || state.el.dataset.punct) && !state.done) {
-      press(state.k);
-    }
-  } else if (state.picker) closePunctPicker();
-
-  state.el.classList.remove('cursor-mode');
-  const el = state.el, dt = performance.now() - state.at;
+  clearTimeout(s.t);
+  clearInterval(s.r);
+  if (s.pop) { const c = popEl.querySelector('.on'); closePop(); if (c && e.type === 'pointerup') OUT.type(c.dataset.c); }
+  else if ((s.el.dataset.alt || s.el.dataset.long || s.el.dataset.pop) && !s.done && e.type === 'pointerup') press(s.k);
+  const el = s.el, dt = performance.now() - s.at;
   setTimeout(() => el.classList.remove('down', 'pop'), Math.max(0, 90 - dt));
   hidePreview(el);
 }
-
 // касание в отступе страницы (у самого края) тоже ловим
 document.addEventListener('pointerdown', e => {
   // e.target.isConnected: клавиша, которую только что убрал render() (после ?123), — это не тап у края
-  if (e.target.isConnected && !keysEl.contains(e.target) && !panel &&
-      !e.target.closest('#top') && !e.target.closest('#punctPopup') && !e.target.closest('#suggestBar')) {
+  if (e.target.isConnected && !keysEl.contains(e.target) && !panel && !e.target.closest('#top')) {
     keysEl.dispatchEvent(new PointerEvent('pointerdown', e));
   }
+});
+// ---------- панелька знаков на зажатой точке ----------
+const POPS = { punct: [['^', '%', '$', '#'], ['@', "'", '!', '?', ',']] };
+const popEl = document.createElement('div');
+popEl.id = 'popm';
+document.body.appendChild(popEl);
+function openPop(el, s) {
+  s.pop = true;
+  A.haptic();
+  pv.classList.remove('show'); pvKey = null;
+  popEl.innerHTML = POPS[el.dataset.pop].map(row =>
+    '<div class="pr">' + row.map(c => `<div data-c="${esc(c)}">${esc(c)}</div>`).join('') + '</div>').join('');
+  popEl.querySelector('[data-c]').classList.add('on');
+  popEl.classList.add('show');
+  const r = el.getBoundingClientRect(), w = popEl.offsetWidth, h = popEl.offsetHeight;
+  popEl.style.left = Math.min(Math.max(4, r.right - w), innerWidth - w - 4) + 'px';
+  popEl.style.top = Math.max(2, r.top - h - 6) + 'px';
+  popEl.style.transformOrigin = `${r.left + r.width / 2 - parseFloat(popEl.style.left)}px 100%`;
+}
+function closePop() { popEl.classList.remove('show'); }
+// ведём палец — подсвечиваем ближайший знак
+window.addEventListener('pointermove', e => {
+  const s = active.get(e.pointerId);
+  if (!s || !s.pop) return;
+  let best = null, bd = Infinity;
+  for (const c of popEl.querySelectorAll('[data-c]')) {
+    const b = c.getBoundingClientRect();
+    const dx = Math.max(b.left - e.clientX, 0, e.clientX - b.right), dy = Math.max(b.top - e.clientY, 0, e.clientY - b.bottom);
+    const d = dx * dx + dy * dy * 0.6;
+    if (d < bd) { bd = d; best = c; }
+  }
+  const cur = popEl.querySelector('.on');
+  if (best && best !== cur) { cur && cur.classList.remove('on'); best.classList.add('on'); A.haptic(); }
 });
 window.addEventListener('pointerup', release);
 window.addEventListener('pointercancel', release);
@@ -783,198 +951,20 @@ function press(k) {
     case 'sym': layer = 'sym'; render(); break;
     case 'sym2': layer = 'sym2'; render(); break;
     case 'abc': layer = 'abc'; render(); break;
-    case 'punct-left': typeChar(punctLeft); break;
-    case 'punct-right': typeChar(punctRight); break;
-    case 'space':
-      if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.commitT9Word(t9Candidates[0]);
-        else A.space(!!cfg.autocorrect && !privacyMode, lang);
-        t9Sequence = '';
-        t9Candidates = [];
-        refreshT9Suggestions();
-      } else {
-        A.space(!!cfg.autocorrect && !privacyMode, lang);
-      }
-      setTimeout(refreshSuggestions, 40);
+    case 'lang':
+      lang = lang === 'en' ? 'ru' : 'en'; store('lang', lang); render();
+      if (tr.on) { if (tr.to === lang) tr.to = lang === 'ru' ? 'en' : 'ru'; renderTr(); }
       break;
-    case 'enter':
-      if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.type(t9Candidates[0]);
-        t9Sequence = '';
-        t9Candidates = [];
-        refreshT9Suggestions();
-      }
-      A.enter();
-      break;
-    case 't9-1':
-      t9Sequence = '';
-      t9Candidates = [];
-      typeChar(punctRight);
-      break;
-    case 't9-2': case 't9-3': case 't9-4': case 't9-5':
-    case 't9-6': case 't9-7': case 't9-8': case 't9-9':
-      t9Sequence += k.slice(-1);
-      refreshT9Suggestions();
-      break;
+    case 'space': pressSpace(); break;
+    case 'enter': OUT.enter(); break;
     default: typeChar(k);
   }
 }
 
 function typeChar(c) {
   if (layer === 'abc' && shift) c = c.toUpperCase();
-  A.type(c);
+  OUT.type(c);
   if (shift === 1) { shift = 0; applyCase(); }
-  setTimeout(refreshSuggestions, 30);
-}
-function backspaceCurrent() {
-  if (cfg.t9Mode && t9Sequence) {
-    t9Sequence = t9Sequence.slice(0, -1);
-    refreshT9Suggestions();
-  } else {
-    A.backspace();
-    setTimeout(refreshSuggestions, 30);
-  }
-}
-function hideT9TopBar() {
-  topEl.classList.remove('t9-active');
-  suggestClose.classList.add('hidden');
-  if (suggestBar.parentElement === topEl) keysEl.before(suggestBar);
-  suggestBar.classList.add('hidden');
-}
-function showT9TopBar() {
-  if (suggestBar.parentElement !== topEl) topEl.insertBefore(suggestBar, suggestClose);
-  topEl.classList.add('t9-active');
-  suggestClose.classList.remove('hidden');
-  suggestBar.classList.remove('hidden');
-}
-function refreshT9Suggestions() {
-  if (privacyMode || !cfg.t9Mode || !t9Sequence) {
-    t9Candidates = [];
-    hideT9TopBar();
-    return;
-  }
-  let items = [];
-  try { items = JSON.parse(A.t9Suggestions(t9Sequence, lang) || '[]'); } catch (e) {}
-  t9Candidates = Array.isArray(items) ? items : [];
-  suggestBar.innerHTML = t9Candidates.length
-    ? t9Candidates.slice(0, 3).map((word, i) =>
-        `<div class="suggestion ${i === 0 ? 't9-best' : ''}" data-t9-word="${esc(word)}">${esc(word)}</div>`
-      ).join('')
-    : '<div class="suggestion t9-placeholder">Нет совпадений</div>';
-  showT9TopBar();
-}
-
-function languageAtOffset(direction) {
-  const index = Math.max(0, enabledLanguages.indexOf(lang));
-  return enabledLanguages[(index + direction + enabledLanguages.length) % enabledLanguages.length];
-}
-function switchLanguage(direction) {
-  if (enabledLanguages.length < 2) return;
-  lang = languageAtOffset(direction);
-  store('lang', lang);
-  render();
-  A.setLanguage(lang);
-  refreshSuggestions();
-}
-function setPunctuation(side, value) {
-  if (!PUNCTUATION.includes(value)) return;
-  if (side === 'left') { punctLeft = value; store('punctLeft', value); }
-  else { punctRight = value; store('punctRight', value); }
-  render();
-  renderSettings();
-}
-function toggleLanguage(language) {
-  const enabled = enabledLanguages.includes(language);
-  if (enabled && enabledLanguages.length === 1) return;
-  enabledLanguages = enabled
-    ? enabledLanguages.filter(x => x !== language)
-    : LANGUAGE_ORDER.filter(x => enabledLanguages.includes(x) || x === language);
-  store('enabledLanguages', JSON.stringify(enabledLanguages));
-  if (!enabledLanguages.includes(lang)) {
-    lang = enabledLanguages[0];
-    store('lang', lang);
-    render();
-    A.setLanguage(lang);
-  }
-  renderSettings();
-}
-let suggestionsTimer = 0, suggestionsRequestId = 0;
-function scheduleSuggestions() {
-  clearTimeout(suggestionsTimer);
-  suggestionsTimer = setTimeout(refreshSuggestions, 25);
-}
-function refreshSuggestions() {
-  if (privacyMode) {
-    suggestionsRequestId++;
-    t9Candidates = [];
-    hideT9TopBar();
-    suggestBar.classList.add('hidden');
-    return;
-  }
-  if (cfg.t9Mode) { refreshT9Suggestions(); return; }
-  hideT9TopBar();
-  if (!A.requestSuggestions || !cfg.autocorrect) {
-    suggestBar.classList.add('hidden');
-    suggestBar.innerHTML = '';
-    return;
-  }
-  A.requestSuggestions(lang, ++suggestionsRequestId);
-}
-function onSuggestionsResult(requestId, language, raw) {
-  if (requestId !== suggestionsRequestId || language !== lang || privacyMode || cfg.t9Mode) return;
-  let items = [];
-  try { items = JSON.parse(raw || '[]'); } catch (e) {}
-  if (!Array.isArray(items) || !items.length) {
-    suggestBar.classList.add('hidden');
-    suggestBar.innerHTML = '';
-    return;
-  }
-  suggestBar.innerHTML = items.slice(0, 3).map(item =>
-    `<div class="suggestion" data-word="${esc(item.word)}">${esc(item.word)}</div>`
-  ).join('');
-  suggestBar.classList.remove('hidden');
-}
-suggestBar.addEventListener('click', e => {
-  const t9Item = e.target.closest('[data-t9-word]');
-  if (t9Item) {
-    const word = t9Item.dataset.t9Word;
-    const chosenIndex = t9Candidates.indexOf(word);
-    if (chosenIndex > 0 && A.recordT9Correction) A.recordT9Correction(t9Sequence, lang, word);
-    A.haptic();
-    A.commitT9Word(word);
-    t9Sequence = '';
-    t9Candidates = [];
-    refreshT9Suggestions();
-    scheduleSuggestions();
-    return;
-  }
-  const item = e.target.closest('[data-word]');
-  if (!item) return;
-  A.haptic();
-  A.acceptSuggestion(item.dataset.word);
-  scheduleSuggestions();
-});
-suggestClose.addEventListener('click', () => {
-  A.haptic();
-  t9Sequence = '';
-  t9Candidates = [];
-  refreshT9Suggestions();
-});
-function onDictionaryReady(language) {
-  if (language === lang) refreshSuggestions();
-}
-function setPrivacyMode(on) {
-  privacyMode = !!on;
-  if (privacyMode) {
-    t9Sequence = '';
-    t9Candidates = [];
-    suggestBar.innerHTML = '';
-    hideT9TopBar();
-    suggestionsRequestId++;
-    suggestBar.classList.add('hidden');
-  }
-  render();
-  if (!privacyMode) refreshSuggestions();
 }
 
 // ---------- буфер обмена ----------
@@ -989,16 +979,24 @@ function onClipsChanged() {
   updateChip();
 }
 
-function updateChip() {
+// свежее копирование: чип "вставить" (2 минуты); первые 15 секунд он важнее подсказок Т9
+function clipAge() {
   const age = A.lastClipAge();
-  const fresh = clips.length && age < 120000 && Date.now() - age > chipDismissedAt + 50;
-  chip.classList.toggle('hidden', !fresh || !!panel);
+  return clips.length && Date.now() - age > chipDismissedAt + 50 ? age : Infinity;
+}
+function updateChip() {
+  const age = clipAge(), fresh = age < 120000;
+  const typing = sugList.length > 0 && !panel && !(age < 15000);
+  topEl.classList.toggle('typing', typing);
+  chip.classList.toggle('hidden', !fresh || !!panel || typing);
   if (fresh) $('chipText').textContent = clips[0].replace(/\s+/g, ' ');
 }
 
 // panel: false | 'clip' | 'set'
 function openPanel(name) {
+  if (name && tr.on) openTr(false);
   panel = name || false;
+  if (panel) { sugList = []; renderSug(); }
   keysEl.classList.toggle('hidden', !!panel);
   panelEl.classList.toggle('hidden', panel !== 'clip');
   setPanel.classList.toggle('hidden', panel !== 'set');
@@ -1054,7 +1052,7 @@ emoGrid.addEventListener('click', e => {
   if (!cell) return;
   const em = cell.textContent;
   A.haptic();
-  A.type(em);
+  OUT.type(em);
   recent = [em, ...recent.filter(x => x !== em)].slice(0, 24);
   store('recent', JSON.stringify(recent));
 });
@@ -1072,9 +1070,9 @@ function stopEmoBksp() { clearTimeout(eb.t); clearInterval(eb.r); }
 emoBar.addEventListener('pointerdown', e => {
   if (!e.target.closest('#emoBksp')) return;
   e.preventDefault();
-  A.haptic(); A.backspace();
+  A.haptic(); smartBackspace();
   stopEmoBksp();
-  eb.t = setTimeout(() => { eb.r = setInterval(() => A.backspace(), 50); }, 420);
+  eb.t = setTimeout(() => { eb.r = setInterval(() => OUT.backspace(), 50); }, 420);
 });
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, stopEmoBksp));
 chip.addEventListener('click', () => { A.haptic(); A.pasteClip(0); chipDismissedAt = Date.now(); updateChip(); });
@@ -1119,10 +1117,8 @@ const FONTS = [
   { id: 'caveat', name: 'Caveat', css: 'Caveat,cursive' },
 ];
 
-let cfg = { style: 'm3', color: 'you', mode: 'auto', font: 'system', autocorrect: true, t9Mode: false };
+let cfg = { style: 'm3', color: 'you', mode: 'auto', font: 'system', size: 'm', sugg: true, autofix: true };
 try { Object.assign(cfg, JSON.parse(store('cfg') || '{}')); } catch (e) {}
-if (typeof cfg.autocorrect !== 'boolean') cfg.autocorrect = true;
-if (typeof cfg.t9Mode !== 'boolean') cfg.t9Mode = false;
 let sys = null;   // цвета системы (из обоев), приходят из Kotlin
 
 function palette(h, sat, dark) {
@@ -1173,50 +1169,31 @@ function renderSettings() {
       ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>' : '';
     return `<div class="dot ${cfg.color === p.id ? 'sel' : ''}" data-c="${p.id}" style="background:${bg};color:${t.onAccent}">${icon}</div>`;
   }).join('');
+  $('sizeSeg').innerHTML = Object.entries(SIZES).map(([id, z]) =>
+    `<div class="${cfg.size === id ? 'sel' : ''}" data-sz="${id}">${z.name}</div>`).join('');
+  $('t9').innerHTML =
+    `<div class="tgr" data-tg="sugg"><div>Подсказки слов<small>полоска над клавиатурой</small></div><div class="tg ${cfg.sugg ? 'on' : ''}"></div></div>`
+    + `<div class="tgr" data-tg="autofix"><div>Автозамена<small>исправляет опечатки по пробелу</small></div><div class="tg ${cfg.autofix ? 'on' : ''}"></div></div>`;
   $('modeSeg').innerHTML = MODES.map(([id, n]) =>
     `<div class="${cfg.mode === id ? 'sel' : ''}" data-m="${id}">${n}</div>`).join('');
   $('fonts').innerHTML = FONTS.map(f =>
     `<div class="fc ${cfg.font === f.id ? 'sel' : ''}" data-f="${f.id}"><b style='font-family:${f.css}'>Аа</b><span>${f.name}</span></div>`).join('');
-  $('languageSettings').innerHTML = LANGUAGE_ORDER.map(id =>
-    `<div class="lang-option ${enabledLanguages.includes(id) ? 'sel' : ''}" data-language="${id}">${LANGUAGE_NAMES[id]}</div>`
-  ).join('');
-  const punctuationRow = (side, label, selected) =>
-    `<div class="punct-row"><strong>${label}</strong><div class="punct-options">${PUNCTUATION.map(p =>
-      `<div class="punct-option ${p === selected ? 'sel' : ''}" data-punct-set="${side}" data-punct-value="${esc(p)}">${esc(p)}</div>`
-    ).join('')}</div></div>`;
-  $('punctConfig').innerHTML = punctuationRow('left', 'Слева', punctLeft) + punctuationRow('right', 'Справа', punctRight);
-  $('autocorrectOption').querySelector('.switch').classList.toggle('on', !!cfg.autocorrect);
-  $('t9Option').querySelector('.switch').classList.toggle('on', !!cfg.t9Mode);
 }
 setPanel.addEventListener('click', e => {
   const d = e.target.closest('[data-c]'), m = e.target.closest('[data-m]'), f = e.target.closest('[data-f]');
   const st = e.target.closest('[data-st]'), bg = e.target.closest('[data-bg]');
-  const language = e.target.closest('[data-language]');
-  const punctuation = e.target.closest('[data-punct-set]');
-  const autocorrect = e.target.closest('#autocorrectOption');
-  const t9 = e.target.closest('#t9Option');
-  if (language) { A.haptic(); toggleLanguage(language.dataset.language); return; }
-  if (punctuation) { A.haptic(); setPunctuation(punctuation.dataset.punctSet, punctuation.dataset.punctValue); return; }
-  if (autocorrect) { A.haptic(); cfg.autocorrect = !cfg.autocorrect; saveCfg(); refreshSuggestions(); return; }
-  if (t9) {
-    A.haptic();
-    cfg.t9Mode = !cfg.t9Mode;
-    t9Sequence = '';
-    t9Candidates = [];
-    saveCfg();
-    render();
-    refreshSuggestions();
-    return;
-  }
   if (bg) {
     A.haptic();
     if (bg.dataset.bg === 'pick') { if (A.pickBg) A.pickBg(); }
     else if (A.clearBg) A.clearBg();
     return;
   }
-  if (!d && !m && !f && !st) return;
+  const sz = e.target.closest('[data-sz]'), tg = e.target.closest('[data-tg]');
+  if (!d && !m && !f && !st && !sz && !tg) return;
   A.haptic();
   if (st) cfg.style = st.dataset.st;
+  if (sz) { cfg.size = sz.dataset.sz; applySize(); }
+  if (tg) cfg[tg.dataset.tg] = !cfg[tg.dataset.tg];
   if (d) cfg.color = d.dataset.c;
   if (m) cfg.mode = m.dataset.m;
   if (f) cfg.font = f.dataset.f;
@@ -1245,22 +1222,23 @@ function setEnter(kind) {
   if (el) el.innerHTML = ENTER[kind] || ENTER.enter;
 }
 function setMode(m) {
+  if (tr.on) openTr(false);
   layer = m === 'sym' ? 'sym' : 'abc';
   if (panel) togglePanel(false);
   render();
 }
-function autoCaps(on) {
+function autoCaps(on, local) {
+  if (tr.on && !local) return;
   if (shift === 2 || layer !== 'abc') return;
   shift = on ? 1 : 0;
   applyCase();
 }
 
 applyTheme();
+applySize();
 loadBg();
 render();
-A.setLanguage(lang);
 onClipsChanged();
-refreshSuggestions();
 </script>
 </body>
 </html>
