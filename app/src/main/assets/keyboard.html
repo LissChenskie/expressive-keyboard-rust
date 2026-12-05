@@ -490,7 +490,7 @@ function render() {
     if (i === 1 && pad) h += '<div class="half"></div>';
     [...r].forEach((c, col) => {
       const alt = ALT[c];
-      const num = i === 0 ? String(col + 1) : '';
+      const num = i === 0 && col < 10 ? String(col + 1) : '';
       const marks = num ? `<i class="num-mark">${num}</i>` : (alt ? `<i>${esc(alt)}</i>` : '');
       const attrs = [alt ? `data-alt="${esc(alt)}"` : '', num ? `data-num="${num}"` : ''].filter(Boolean).join(' ');
       h += key(c, esc(c) + marks, 'ch', attrs);
@@ -884,9 +884,14 @@ function onDictionaryReady(language) {
 }
 function setPrivacyMode(on) {
   privacyMode = !!on;
+  if (privacyMode) {
+    t9Sequence = '';
+    t9Candidates = [];
+    suggestBar.innerHTML = '';
+    suggestBar.classList.add('hidden');
+  }
   render();
-  if (privacyMode) suggestBar.classList.add('hidden');
-  else refreshSuggestions();
+  if (!privacyMode) refreshSuggestions();
 }
 
 // ---------- буфер обмена ----------
