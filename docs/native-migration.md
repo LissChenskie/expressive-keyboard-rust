@@ -95,6 +95,6 @@ Remove WebView from the shipped application. The final APK must not contain or l
 - Connected typed input, Backspace, Space autocorrection, Enter actions, and word suggestions to the Android IME service and existing Rust autocomplete core.
 - Added native preview enable/restore controls in the launcher screen. The preview is opt-in and the old WebView keyboard remains the default.
 - Moved authoritative letter-row definitions and directional enabled-language cycling behind Rust JNI functions. Kotlin keeps a conservative fallback if the native library is unavailable.
-- The native preview toolbar currently shows temporary notices for clipboard, emoji, translation, and settings. Those panels are not yet migrated; do not treat preview mode as feature parity.
+- The native clipboard panel now displays the existing clip history, supports vertical scrolling, paste, per-item deletion, and clear-all. Emoji, translator, and settings panels are still pending; do not treat preview mode as feature parity.
 
 Next: migrate panels and persisted settings, then port T9 and full autocorrection state, add behavior tests, and only then switch the production IME away from WebView.
