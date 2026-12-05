@@ -32,15 +32,15 @@ android {
 
 // Build the native Rust text-ranking core for supported Android ABIs.
 val buildRustCore by tasks.registering(Exec::class) {
-    workingDir(rootProject.projectDir)
+    // cargo-ndk discovers Cargo.toml from its working directory.
+    workingDir(rootProject.file("rust-core"))
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
         "-t", "armeabi-v7a",
         "--platform", "29",
-        "-o", "app/src/main/jniLibs",
-        "build", "--release",
-        "--manifest-path", "rust-core/Cargo.toml"
+        "-o", rootProject.file("app/src/main/jniLibs").absolutePath,
+        "build", "--release"
     )
 }
 
