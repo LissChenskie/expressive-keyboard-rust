@@ -17,6 +17,10 @@ internal object RustCore {
     private external fun t9SuggestionsNative(sequence: String, language: String): String
     private external fun keyboardRowsNative(language: String): String
     private external fun nextLanguageNative(current: String, enabledJson: String, direction: Int): String
+    private external fun t9AppendDigitNative(digit: String): String
+    private external fun t9BackspaceNative(): String
+    private external fun t9ResetNative(): String
+    private external fun t9CurrentSequenceNative(): String
 
     fun loadDictionary(language: String, path: String): Boolean {
         if (!loaded) return false
@@ -62,6 +66,25 @@ internal object RustCore {
         }
         return runCatching { nextLanguageNative(current, JSONArray(enabled).toString(), direction) }
             .getOrDefault(current)
+    }
+    fun t9AppendDigit(digit: String): String {
+        if (!loaded || digit.length != 1) return t9CurrentSequence()
+        return runCatching { t9AppendDigitNative(digit) }.getOrDefault(t9CurrentSequence())
+    }
+
+    fun t9Backspace(): String {
+        if (!loaded) return ""
+        return runCatching { t9BackspaceNative() }.getOrDefault("")
+    }
+
+    fun t9Reset(): String {
+        if (!loaded) return ""
+        return runCatching { t9ResetNative() }.getOrDefault("")
+    }
+
+    fun t9CurrentSequence(): String {
+        if (!loaded) return ""
+        return runCatching { t9CurrentSequenceNative() }.getOrDefault("")
     }
     fun isAvailable(): Boolean = loaded
 }
