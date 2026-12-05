@@ -92,9 +92,9 @@ impl T9Session {
 /// Symbol rows for the two symbol layers (layer 1 or 2).
 pub fn symbol_rows(layer: u8) -> [&'static str; 3] {
     if layer == 2 {
-        ["~\u{0060}|•√π÷×¶∆", "£€¥^°={}\\\\", "%©®™✓[]"]
+        ["~\u{0060}|•√π÷×¶∆", "£€¥^°={}\\", "%©®™✓[]"]
     } else {
-        ["1234567890", "@#\u{0024}_&-+()/", "*\\\"':;!?"]
+        ["1234567890", "@#\u{0024}_&-+()/", "*\"':;!?"]
     }
 }
 
@@ -163,8 +163,8 @@ mod tests {
 
     #[test]
     fn symbol_layers_match_the_keyboard_catalog() {
-        assert_eq!(symbol_rows(1), ["1234567890", "@#\u{0024}_&-+()/", "*\\\"':;!?"]);
-        assert_eq!(symbol_rows(2), ["~\u{0060}|•√π÷×¶∆", "£€¥^°={}\\\\", "%©®™✓[]"]);
+        assert_eq!(symbol_rows(1), ["1234567890", "@#\u{0024}_&-+()/", "*\"':;!?"]);
+        assert_eq!(symbol_rows(2), ["~\u{0060}|•√π÷×¶∆", "£€¥^°={}\\", "%©®™✓[]"]);
     }
 
     #[test]
