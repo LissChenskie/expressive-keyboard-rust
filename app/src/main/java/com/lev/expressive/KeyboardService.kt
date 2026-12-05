@@ -23,6 +23,11 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import org.json.JSONArray
 import org.json.JSONObject
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.Translator
+import com.google.mlkit.nl.translate.TranslatorOptions
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
@@ -47,6 +52,10 @@ class KeyboardService : InputMethodService() {
     private var lastAutoCorrection: Pair<String, String>? = null
     private var noAutoCorrectWord: String? = null
     private var hasSelection = false
+    private var translator: Translator? = null
+    private var translatorPair = ""
+    private var translationGeneration = 0
+    private var keyboardBaseHeightDp = 292
 
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { grabClip() }
 
@@ -58,6 +67,9 @@ class KeyboardService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        translationGeneration++
+        translator?.close()
+        translator = null
         clipboard.removePrimaryClipChangedListener(clipListener)
         dictionaryExecutor.shutdownNow()
         suggestionExecutor.shutdownNow()
@@ -131,7 +143,8 @@ class KeyboardService : InputMethodService() {
         web = w
 
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val height = ((if (landscape) 210 else 292) * resources.displayMetrics.density).toInt()
+        keyboardBaseHeightDp = if (landscape) 210 else 292
+        val height = (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
         return FrameLayout(this).apply {
             addView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height))
         }
@@ -308,6 +321,91 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun setLanguage(language: String) {
             ensureDictionaryLoaded(language)
+        }
+
+        @JavascriptInterface
+        fun setTranslatorVisible(visible: Boolean) {
+            main.post {
+                val view = web ?: return@post
+                val params = view.layoutParams ?: return@post
+                val extra = if (visible) 96 else 0
+                val targetHeight = ((keyboardBaseHeightDp + extra) * resources.displayMetrics.density).toInt()
+                if (params.height != targetHeight) {
+                    params.height = targetHeight
+                    view.layoutParams = params
+                }
+            }
+        }
+
+        // Google ML Kit translates locally after the requested language model is downloaded.
+        @JavascriptInterface
+        fun translate(id: Int, text: String, from: String, to: String) {
+            main.post {
+                if (text.isBlank() || text.length > 5000 ||
+                    from !in setOf("en", "ru", "uk") || to !in setOf("en", "ru", "uk")
+                ) {
+                    js("onTrStatus('error')")
+                    return@post
+                }
+
+                val source = TranslateLanguage.fromLanguageTag(from)
+                val target = TranslateLanguage.fromLanguageTag(to)
+                if (source == null || target == null || source == target) {
+                    js("onTranslated($id, ${JSONObject.quote(text)})")
+                    return@post
+                }
+
+                val pair = "$source-$target"
+                if (pair != translatorPair || translator == null) {
+                    translationGeneration++
+                    translator?.close()
+                    translator = Translation.getClient(
+                        TranslatorOptions.Builder()
+                            .setSourceLanguage(source)
+                            .setTargetLanguage(target)
+                            .build()
+                    )
+                    translatorPair = pair
+                }
+
+                val generation = translationGeneration
+                val activeTranslator = translator ?: run {
+                    js("onTrStatus('error')")
+                    return@post
+                }
+
+                try {
+                    val download = activeTranslator.downloadModelIfNeeded(
+                        DownloadConditions.Builder().build()
+                    )
+                    if (!download.isComplete) js("onTrStatus('load')")
+                    download
+                        .addOnSuccessListener {
+                            if (generation != translationGeneration || activeTranslator !== translator) return@addOnSuccessListener
+                            js("onTrStatus('translate')")
+                            activeTranslator.translate(text)
+                                .addOnSuccessListener { translated ->
+                                    if (generation == translationGeneration && activeTranslator === translator) {
+                                        js("onTranslated($id, ${JSONObject.quote(translated)})")
+                                    }
+                                }
+                                .addOnFailureListener {
+                                    if (generation == translationGeneration && activeTranslator === translator) {
+                                        js("onTrStatus('error')")
+                                    }
+                                }
+                        }
+                        .addOnFailureListener {
+                            if (generation == translationGeneration && activeTranslator === translator) {
+                                js("onTrStatus('offline')")
+                            }
+                        }
+                } catch (_: Exception) {
+                    if (generation == translationGeneration && activeTranslator === translator) {
+                        js("onTrStatus('error')")
+                    }
+                }
+            }
         }
 
         @JavascriptInterface
