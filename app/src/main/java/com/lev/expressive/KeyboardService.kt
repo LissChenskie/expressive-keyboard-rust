@@ -25,9 +25,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 class KeyboardService : InputMethodService() {
 
@@ -40,6 +38,7 @@ class KeyboardService : InputMethodService() {
     private var lastClipTime = 0L
     private val prefs by lazy { getSharedPreferences("kb", Context.MODE_PRIVATE) }
     private val dictionaryExecutor = Executors.newSingleThreadExecutor()
+    private val suggestionExecutor = Executors.newSingleThreadExecutor()
     private val dictionaryLock = Any()
     @Volatile private var loadedDictionaryLanguage: String? = null
     private var requestedDictionaryLanguage: String? = null
@@ -56,6 +55,7 @@ class KeyboardService : InputMethodService() {
     override fun onDestroy() {
         clipboard.removePrimaryClipChangedListener(clipListener)
         dictionaryExecutor.shutdownNow()
+        suggestionExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -64,7 +64,7 @@ class KeyboardService : InputMethodService() {
      * from the IME/UI thread. Rust keeps only the active language index in memory.
      */
     private fun ensureDictionaryLoaded(language: String) {
-        if (!RustCore.isAvailable() || (language != "ru" && language != "en")) return
+        if (!RustCore.isAvailable() || language !in setOf("uk", "ru", "en")) return
         synchronized(dictionaryLock) {
             if (loadedDictionaryLanguage == language && requestedDictionaryLanguage == null) return
             if (requestedDictionaryLanguage == language) return
@@ -72,7 +72,11 @@ class KeyboardService : InputMethodService() {
             dictionaryExecutor.execute {
                 var success = false
                 try {
-                    val fileName = if (language == "ru") "ru-100k.txt" else "en-80k.txt"
+                    val fileName = when (language) {
+                        "uk" -> "uk-50k.txt"
+                        "ru" -> "ru-100k.txt"
+                        else -> "en-80k.txt"
+                    }
                     val dictionaryFile = File(filesDir, fileName)
                     if (!dictionaryFile.exists() || dictionaryFile.length() == 0L) {
                         assets.open("dictionaries/$fileName").use { input ->
@@ -95,7 +99,7 @@ class KeyboardService : InputMethodService() {
 
     private fun currentWordBeforeCursor(): Pair<String, Int>? {
         val before = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString() ?: return null
-        val match = Regex("[\\p{L}\\p{M}]+$").find(before) ?: return null
+        val match = Regex("[\\p{L}\\p{M}’'ʼ]+$").find(before) ?: return null
         return match.value to match.value.length
     }
 
@@ -286,27 +290,66 @@ class KeyboardService : InputMethodService() {
         @JavascriptInterface
         fun t9Suggestions(sequence: String, language: String): String {
             if (loadedDictionaryLanguage != language) return "[]"
-            return RustCore.t9Suggestions(sequence, language)
+            val merged = JSONArray()
+            val seen = HashSet<String>()
+            try {
+                val learned = JSONObject(prefs.getString("t9Learned", "{}") ?: "{}")
+                    .optJSONArray("$language:$sequence")
+                if (learned != null) {
+                    for (i in 0 until learned.length()) {
+                        val word = learned.optString(i)
+                        if (word.isNotBlank() && seen.add(word.lowercase())) merged.put(word)
+                    }
+                }
+                val base = JSONArray(RustCore.t9Suggestions(sequence, language))
+                for (i in 0 until base.length()) {
+                    val word = base.optString(i)
+                    if (word.isNotBlank() && seen.add(word.lowercase()) && merged.length() < 3) merged.put(word)
+                }
+            } catch (_: Exception) {
+                return RustCore.t9Suggestions(sequence, language)
+            }
+            return merged.toString()
         }
 
         @JavascriptInterface
-        fun suggestions(language: String): String {
-            if (loadedDictionaryLanguage != language) return "[]"
-            var result = "[]"
-            val latch = CountDownLatch(1)
-            main.post {
-                try {
-                    val word = currentWordBeforeCursor()?.first.orEmpty()
-                    result = RustCore.suggestions(word, language)
-                } finally {
-                    latch.countDown()
+        fun recordT9Correction(sequence: String, language: String, word: String) {
+            if (loadedDictionaryLanguage != language || sequence.length < 2 ||
+                !sequence.all { it in '2'..'9' } || word.isBlank() || !word.all { it.isLetter() }
+            ) return
+            val key = "$language:$sequence"
+            val countKey = "t9Correction:$key:${word.lowercase()}"
+            val count = (prefs.getInt(countKey, 0) + 1).coerceAtMost(3)
+            val edit = prefs.edit().putInt(countKey, count)
+            if (count >= 3) {
+                val learned = JSONObject(prefs.getString("t9Learned", "{}") ?: "{}")
+                val previous = learned.optJSONArray(key) ?: JSONArray()
+                val updated = JSONArray().put(word)
+                for (i in 0 until previous.length()) {
+                    val old = previous.optString(i)
+                    if (old.isNotBlank() && !old.equals(word, ignoreCase = true) && updated.length() < 8) {
+                        updated.put(old)
+                    }
                 }
+                learned.put(key, updated)
+                edit.putString("t9Learned", learned.toString())
             }
-            return try {
-                if (latch.await(100, TimeUnit.MILLISECONDS)) result else "[]"
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-                "[]"
+            edit.apply()
+        }
+
+        @JavascriptInterface
+        fun requestSuggestions(language: String, requestId: Int) {
+            if (loadedDictionaryLanguage != language) return
+            main.post {
+                val word = currentWordBeforeCursor()?.first.orEmpty()
+                suggestionExecutor.execute {
+                    val result = RustCore.suggestions(word, language)
+                    main.post {
+                        if (loadedDictionaryLanguage == language) {
+                            js("onSuggestionsResult($requestId, ${JSONObject.quote(language)}, ${JSONObject.quote(result)})")
+                        }
+                    }
+                }
             }
         }
 
@@ -319,7 +362,37 @@ class KeyboardService : InputMethodService() {
                 ic.deleteSurroundingText(current.second, 0)
                 ic.commitText(word, 1)
                 updateCaps()
-                main.postDelayed({ js("refreshSuggestions()") }, 45)
+                main.postDelayed({ js("refreshSuggestions()") }, 35)
+            }
+        }
+
+        @JavascriptInterface
+        fun acceptSuggestion(word: String) {
+            if (word.isBlank() || word.any { !it.isLetter() }) return
+            main.post {
+                val ic = currentInputConnection ?: return@post
+                val current = currentWordBeforeCursor()
+                if (current != null) ic.deleteSurroundingText(current.second, 0)
+                ic.commitText("$word ", 1)
+                updateCaps()
+                main.postDelayed({ js("refreshSuggestions()") }, 35)
+            }
+        }
+
+        @JavascriptInterface
+        fun commitT9Word(word: String) {
+            if (word.isBlank() || word.any { !it.isLetter() }) return
+            main.post {
+                currentInputConnection?.commitText("$word ", 1)
+                updateCaps()
+            }
+        }
+
+        @JavascriptInterface
+        fun moveCursor(direction: Int, steps: Int) {
+            val keyCode = if (direction < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            main.post {
+                repeat(steps.coerceIn(1, 8)) { sendDownUpKeyEvents(keyCode) }
             }
         }
 

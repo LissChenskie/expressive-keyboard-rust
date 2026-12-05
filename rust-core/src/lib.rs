@@ -104,6 +104,12 @@ mod tests {
     }
 
     #[test]
+    fn t9_ukrainian_mapping_handles_cyrillic() {
+        assert_eq!(t9_code("привіт", "uk").as_deref(), Some("664247"));
+        assert_eq!(t9_code("ґанок", "uk").as_deref(), Some("22565"));
+    }
+
+    #[test]
     fn t9_index_ranks_by_word_frequency() {
         let index = build_t9_index(
             r#"hello 100
@@ -140,6 +146,11 @@ fn t9_digit(ch: char, language: &str) -> Option<char> {
         &[
             ("абвг", '2'), ("деёжз", '3'), ("ийкл", '4'), ("мноп", '5'),
             ("рсту", '6'), ("фхцч", '7'), ("шщъы", '8'), ("ьэюя", '9'),
+        ]
+    } else if language == "uk" {
+        &[
+            ("абвгґ", '2'), ("деєжз", '3'), ("иіїй", '4'), ("клмн", '5'),
+            ("опрс", '6'), ("тхуф", '7'), ("цчшщ", '8'), ("ьюя", '9'),
         ]
     } else {
         &[
@@ -197,7 +208,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_loadDictionaryNative(
         let language: String = env.get_string(&language)?.into();
         let path: String = env.get_string(&path)?.into();
 
-        if language != "ru" && language != "en" {
+        if language != "uk" && language != "ru" && language != "en" {
             return Ok(false);
         }
 

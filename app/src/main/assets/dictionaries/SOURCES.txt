@@ -15,3 +15,7 @@ Crate: symspell 0.5.2
 License: MIT
 
 The upstream SymSpell repository is MIT-licensed. Dictionary provenance and licenses of underlying wordlists remain governed by their respective upstream sources.
+
+Ukrainian frequency dictionary: uk-50k.txt
+Source: https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/uk/uk_50k.txt
+Generated from the OpenSubtitles2018 corpus. The repository states that the frequency-list content is licensed CC-BY-SA-4.0; see https://github.com/hermitdave/FrequencyWords.

@@ -35,6 +35,12 @@ svg{width:22px;height:22px;display:block}
 
 /* верхняя полоска */
 #top{height:40px;flex:none;display:flex;align-items:center;gap:8px;touch-action:none}
+#top.t9-active #clipBtn,#top.t9-active #emoBtn,#top.t9-active #setBtn,#top.t9-active #chip{display:none!important}
+#top.t9-active #suggestBar{height:36px;flex:1;min-width:0;display:flex!important;align-items:center;gap:4px;padding:0;overflow:hidden}
+#top.t9-active #suggestBar .suggestion{height:34px;min-width:0;padding:0 6px;font-size:12px}
+#suggestClose{width:36px;height:36px;flex:none;border-radius:50%;background:var(--fn);color:var(--fnText);display:grid;place-items:center;font-size:27px;font-weight:500;line-height:1}
+#suggestClose:active{background:var(--press);transform:scale(.9)}
+
 .ib{
   width:40px;height:40px;flex:none;border-radius:50%;
   background:var(--fn);color:var(--fnText);display:grid;place-items:center;
@@ -95,7 +101,7 @@ svg{width:22px;height:22px;display:block}
 .w15{flex-grow:1.5}
 .space{flex-grow:4.6;border-radius:999px;font-size:12px;font-weight:600;touch-action:none}
 .space span{opacity:.62;pointer-events:none}
-.punct{flex-grow:.9;font-size:19px;border-radius:16px}
+.punct{flex-grow:.9;font-size:24px;border-radius:16px}.k .alt-mark{left:5px;right:auto;top:auto;bottom:3px;font-size:10px;opacity:.72}
 .punct.down{background:var(--press)}
 .num-mark{font-size:10px!important;opacity:.62!important;top:3px;right:5px}
 .enter{background:var(--accent);color:var(--onAccent);border-radius:20px}
@@ -320,6 +326,7 @@ body:not(.hasbg).st-glass #bg{background-image:
   <div class="ib" id="clipBtn"></div>
   <div class="ib" id="emoBtn"></div>
   <div class="sb" id="setBtn"></div>
+  <div class="ib hidden suggest-close" id="suggestClose" aria-label="Скрыть автоподбор">&lt;</div>
   <div class="chip hidden" id="chip"><span id="chipText"></span></div>
 </div>
 
@@ -371,7 +378,9 @@ const A = window.Android || (() => {
   let clips = ['Привет! Это пример текста из буфера', 'https://example.com', 'Встреча в 15:00 у главного входа'];
   return {
     type: t => console.log('type', t), backspace() {}, enter() {}, haptic() {}, switchIme() {},
-    space() { console.log('space'); }, setLanguage() {}, suggestions: () => '[]', t9Suggestions: () => '[]',
+    space() { console.log('space'); }, moveCursor() {}, setLanguage() {}, requestSuggestions() {},
+    t9Suggestions: () => '[]', commitT9Word: w => console.log('T9 word', w),
+    acceptSuggestion: w => console.log('accept suggestion', w), recordT9Correction() {},
     replaceCurrentWord: w => console.log('replace word', w),
     getClips: () => JSON.stringify(clips), lastClipAge: () => 0,
     pasteClip: i => console.log('paste', clips[i]),
@@ -403,25 +412,34 @@ const ENTER = {
 
 // ---------- раскладки ----------
 const LAYOUTS = {
-  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+  uk: ['йцукенгшщзхї', 'фівапролджє', 'ячсмитьбюґ'],
   ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю'],
+  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
 };
 const SYM  = ['1234567890', '@#$_&-+()/', '*"\':;!?'];
 const SYM2 = ['~`|•√π÷×¶∆', '£€¥^°={}\\', '%©®™✓[]'];
 const ALT  = { 'е': 'ё', 'ь': 'ъ' };   // долгое нажатие
-const LANGUAGE_NAMES = { en: 'English', ru: 'Русский' };
-const LANGUAGE_ORDER = ['en', 'ru'];
+const LANGUAGE_NAMES = { uk: 'Українська', ru: 'Русский', en: 'English' };
+const LANGUAGE_ORDER = ['uk', 'ru', 'en'];
 const PUNCTUATION = [",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "\"", "'", "@", "#", "$", "%", "&", "/"];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let lang = store('lang') || 'en';
-let enabledLanguages = ['en', 'ru'];
+let lang = store('lang') || 'uk';
+let enabledLanguages = ['uk', 'ru', 'en'];
 try {
-  const savedLanguages = JSON.parse(store('enabledLanguages') || '["en","ru"]');
+  const savedLanguages = JSON.parse(store('enabledLanguages') || '["uk","ru","en"]');
   if (Array.isArray(savedLanguages)) enabledLanguages = LANGUAGE_ORDER.filter(x => savedLanguages.includes(x));
 } catch (e) {}
-if (!enabledLanguages.length) enabledLanguages = ['en'];
+// One-time migration: enable Ukrainian and make it the default for existing installs too.
+if (store('languageDefaultsV2') !== '1') {
+  enabledLanguages = LANGUAGE_ORDER.slice();
+  lang = 'uk';
+  store('enabledLanguages', JSON.stringify(enabledLanguages));
+  store('lang', lang);
+  store('languageDefaultsV2', '1');
+}
+if (!enabledLanguages.length) enabledLanguages = ['uk'];
 if (!enabledLanguages.includes(lang)) lang = enabledLanguages[0];
 let punctLeft = store('punctLeft') || ',';
 let punctRight = store('punctRight') || '.';
@@ -442,8 +460,8 @@ const $ = id => document.getElementById(id);
 const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
 const setPanel = $('setPanel'), setBtn = $('setBtn');
 const emoBtn = $('emoBtn'), emoPanel = $('emoPanel'), emoGrid = $('emoGrid'), emoBar = $('emoBar');
-const clipBtn = $('clipBtn'), chip = $('chip');
-const suggestBar = $('suggestBar'), punctPopup = $('punctPopup');
+const clipBtn = $('clipBtn'), chip = $('chip'), topEl = $('top');
+const suggestBar = $('suggestBar'), suggestClose = $('suggestClose'), punctPopup = $('punctPopup');
 clipBtn.innerHTML = ICON.clip;
 chip.insertAdjacentHTML('afterbegin', ICON.clip);
 
@@ -456,7 +474,9 @@ function render() {
   if (cfg.t9Mode && layer === 'abc' && !privacyMode) {
     const labels = lang === 'ru'
       ? ['.,?!', 'АБВГ', 'ДЕЁЖЗ', 'ИЙКЛ', 'МНОП', 'РСТУ', 'ФХЦЧ', 'ШЩЪЫ', 'ЬЭЮЯ']
-      : ['.,?!', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
+      : lang === 'uk'
+        ? ['.,?!', 'АБВГҐ', 'ДЕЄЖЗ', 'ИІЇЙ', 'КЛМН', 'ОПРС', 'ТХУФ', 'ЦЧШЩ', 'ЬЮЯ']
+        : ['.,?!', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
     const t9Key = (digit, label, extra = '') =>
       key('t9-' + digit, `<b>${digit}</b><small>${label}</small>`, 'ch t9-key', extra);
     const t9Rows = [
@@ -491,7 +511,8 @@ function render() {
     [...r].forEach((c, col) => {
       const alt = ALT[c];
       const num = i === 0 && col < 10 ? String(col + 1) : '';
-      const marks = num ? `<i class="num-mark">${num}</i>` : (alt ? `<i>${esc(alt)}</i>` : '');
+      const marks = (num ? `<i class="num-mark">${num}</i>` : '')
+        + (alt ? `<i class="alt-mark">${esc(alt)}</i>` : '');
       const attrs = [alt ? `data-alt="${esc(alt)}"` : '', num ? `data-num="${num}"` : ''].filter(Boolean).join(' ');
       h += key(c, esc(c) + marks, 'ch', attrs);
     });
@@ -499,7 +520,7 @@ function render() {
     if (i === 2) h += key('bksp', ICON.bksp, 'fn w15');
     h += '</div>';
   });
-  const abcLabel = lang === 'ru' ? 'АБВ' : 'ABC';
+  const abcLabel = lang === 'en' ? 'ABC' : 'АБВ';
   h += '<div class="row">'
      + key(layer === 'abc' ? 'sym' : 'abc', layer === 'abc' ? '?123' : abcLabel, 'fn w15')
      + key('punct-left', esc(punctLeft), 'ch punct', 'data-punct="left"')
@@ -549,9 +570,22 @@ keysEl.addEventListener('pointerdown', e => {
   const state = {
     el, k: el.dataset.k, t: 0, r: 0, done: false, at: performance.now(),
     startX: e.clientX, startY: e.clientY, dx: 0, swiped: false,
-    picker: false, side: el.dataset.punct || '', selectedPunct: null
+    picker: false, side: el.dataset.punct || '', selectedOption: null,
+    cursorMode: false, cursorTimer: 0, cursorLastX: e.clientX
   };
   active.set(e.pointerId, state);
+
+  if (state.k === 'space') {
+    state.cursorTimer = setTimeout(() => {
+      if (!active.has(e.pointerId) || state.swiped) return;
+      state.cursorMode = true;
+      state.cursorLastX = state.startX;
+      state.el.classList.add('cursor-mode');
+      const span = state.el.querySelector('span');
+      if (span) span.textContent = '↔';
+      A.haptic();
+    }, 360);
+  }
 
   if (state.k === 'bksp') {
     backspaceCurrent();
@@ -568,7 +602,12 @@ keysEl.addEventListener('pointerdown', e => {
       state.done = true;
       A.haptic();
       el.classList.add('pop');
-      if (el.dataset.num) {
+      if (el.dataset.num && el.dataset.alt) {
+        state.picker = true;
+        const alternate = shift ? el.dataset.alt.toUpperCase() : el.dataset.alt;
+        openChoicePicker(el, [el.dataset.num, alternate]);
+        state.selectedOption = el.dataset.num;
+      } else if (el.dataset.num) {
         if (pvKey === el) pv.textContent = el.dataset.num;
         typeChar(el.dataset.num);
       } else if (el.dataset.alt) {
@@ -587,8 +626,17 @@ window.addEventListener('pointermove', e => {
   if (state.k === 'space') {
     state.dx = e.clientX - state.startX;
     const dy = Math.abs(e.clientY - state.startY);
-    if (Math.abs(state.dx) > 42 && dy < 34) {
+    if (state.cursorMode) {
+      const delta = e.clientX - state.cursorLastX;
+      if (dy < 34 && Math.abs(delta) >= 12) {
+        const steps = Math.min(8, Math.floor(Math.abs(delta) / 12));
+        const direction = delta > 0 ? 1 : -1;
+        A.moveCursor(direction, steps);
+        state.cursorLastX += direction * steps * 12;
+      }
+    } else if (Math.abs(state.dx) > 42 && dy < 34) {
       state.swiped = true;
+      clearTimeout(state.cursorTimer);
       state.el.classList.add('pop');
       const next = languageAtOffset(state.dx < 0 ? 1 : -1);
       const span = state.el.querySelector('span');
@@ -596,10 +644,10 @@ window.addEventListener('pointermove', e => {
     }
   }
   if (state.picker) {
-    const option = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-punct-option]');
-    state.selectedPunct = option ? option.dataset.punctOption : null;
-    punctPopup.querySelectorAll('[data-punct-option]').forEach(node => {
-      node.classList.toggle('active', node.dataset.punctOption === state.selectedPunct);
+    const option = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-picker-option]');
+    state.selectedOption = option ? option.dataset.pickerOption : null;
+    punctPopup.querySelectorAll('[data-picker-option]').forEach(node => {
+      node.classList.toggle('active', node.dataset.pickerOption === state.selectedOption);
     });
   }
 });
@@ -631,13 +679,15 @@ function hidePreview(el) {
   pvT = setTimeout(() => { pv.classList.remove('show'); pvKey = null; }, 70);
 }
 
-function openPunctPicker(el) {
-  punctPopup.innerHTML = PUNCTUATION.map(p =>
-    `<div class="punct-choice" data-punct-option="${esc(p)}">${esc(p)}</div>`
+function openChoicePicker(el, choices) {
+  const cols = Math.min(6, choices.length);
+  punctPopup.innerHTML = choices.map((value, i) =>
+    `<div class="punct-choice ${i === 0 ? 'active' : ''}" data-picker-option="${esc(value)}">${esc(value)}</div>`
   ).join('');
+  punctPopup.style.gridTemplateColumns = `repeat(${cols},34px)`;
   const r = el.getBoundingClientRect();
-  const width = 6 * 34 + 5 * 4 + 14;
-  const popupRows = Math.ceil(PUNCTUATION.length / 6);
+  const width = cols * 34 + (cols - 1) * 4 + 14;
+  const popupRows = Math.ceil(choices.length / cols);
   const height = popupRows * 34 + (popupRows - 1) * 4 + 14;
   const left = Math.max(4, Math.min(innerWidth - width - 4, r.left + r.width / 2 - width / 2));
   const top = r.top - height - 7 >= 4 ? r.top - height - 7 : Math.min(innerHeight - height - 4, r.bottom + 7);
@@ -645,9 +695,11 @@ function openPunctPicker(el) {
   punctPopup.style.top = top + 'px';
   punctPopup.classList.remove('hidden');
 }
+function openPunctPicker(el) { openChoicePicker(el, PUNCTUATION); }
 function closePunctPicker() {
   punctPopup.classList.add('hidden');
   punctPopup.innerHTML = '';
+  punctPopup.style.gridTemplateColumns = '';
 }
 
 function nearestKey(x, y, row) {
@@ -678,24 +730,29 @@ function release(e) {
   if (!state) return;
   active.delete(e.pointerId);
   clearTimeout(state.t);
+  clearTimeout(state.cursorTimer);
   clearInterval(state.r);
 
   if (e.type === 'pointerup') {
     if (state.picker) {
-      if (state.selectedPunct) {
+      if (state.selectedOption) {
         A.haptic();
-        A.type(state.selectedPunct);
+        A.type(state.selectedOption);
         scheduleSuggestions();
       }
       closePunctPicker();
     } else if (state.k === 'space') {
-      if (state.swiped) switchLanguage(state.dx < 0 ? 1 : -1);
+      if (state.cursorMode) {
+        const span = state.el.querySelector('span');
+        if (span) span.textContent = (LANGUAGE_NAMES[lang] || lang.toUpperCase()) + ' ↔';
+      } else if (state.swiped) switchLanguage(state.dx < 0 ? 1 : -1);
       else press('space');
     } else if ((state.el.dataset.alt || state.el.dataset.long || state.el.dataset.num || state.el.dataset.punct) && !state.done) {
       press(state.k);
     }
   } else if (state.picker) closePunctPicker();
 
+  state.el.classList.remove('cursor-mode');
   const el = state.el, dt = performance.now() - state.at;
   setTimeout(() => el.classList.remove('down', 'pop'), Math.max(0, 90 - dt));
   hidePreview(el);
@@ -730,13 +787,15 @@ function press(k) {
     case 'punct-right': typeChar(punctRight); break;
     case 'space':
       if (cfg.t9Mode && t9Sequence) {
-        if (t9Candidates.length) A.type(t9Candidates[0]);
+        if (t9Candidates.length) A.commitT9Word(t9Candidates[0]);
+        else A.space(!!cfg.autocorrect && !privacyMode, lang);
         t9Sequence = '';
         t9Candidates = [];
         refreshT9Suggestions();
+      } else {
+        A.space(!!cfg.autocorrect && !privacyMode, lang);
       }
-      A.space(!!cfg.autocorrect && !privacyMode, lang);
-      setTimeout(refreshSuggestions, 80);
+      setTimeout(refreshSuggestions, 40);
       break;
     case 'enter':
       if (cfg.t9Mode && t9Sequence) {
@@ -765,7 +824,7 @@ function typeChar(c) {
   if (layer === 'abc' && shift) c = c.toUpperCase();
   A.type(c);
   if (shift === 1) { shift = 0; applyCase(); }
-  setTimeout(refreshSuggestions, 85);
+  setTimeout(refreshSuggestions, 30);
 }
 function backspaceCurrent() {
   if (cfg.t9Mode && t9Sequence) {
@@ -773,25 +832,25 @@ function backspaceCurrent() {
     refreshT9Suggestions();
   } else {
     A.backspace();
-    setTimeout(refreshSuggestions, 80);
+    setTimeout(refreshSuggestions, 30);
   }
 }
+function hideT9TopBar() {
+  topEl.classList.remove('t9-active');
+  suggestClose.classList.add('hidden');
+  if (suggestBar.parentElement === topEl) keysEl.before(suggestBar);
+  suggestBar.classList.add('hidden');
+}
+function showT9TopBar() {
+  if (suggestBar.parentElement !== topEl) topEl.insertBefore(suggestBar, suggestClose);
+  topEl.classList.add('t9-active');
+  suggestClose.classList.remove('hidden');
+  suggestBar.classList.remove('hidden');
+}
 function refreshT9Suggestions() {
-  if (privacyMode) {
+  if (privacyMode || !cfg.t9Mode || !t9Sequence) {
     t9Candidates = [];
-    suggestBar.innerHTML = '';
-    suggestBar.classList.add('hidden');
-    return;
-  }
-  if (!cfg.t9Mode || !t9Sequence) {
-    t9Candidates = [];
-    if (cfg.t9Mode) {
-      suggestBar.innerHTML = '<div class="suggestion t9-placeholder">Набирай цифры 2–9</div>';
-      suggestBar.classList.remove('hidden');
-    } else {
-      suggestBar.classList.add('hidden');
-      suggestBar.innerHTML = '';
-    }
+    hideT9TopBar();
     return;
   }
   let items = [];
@@ -802,7 +861,7 @@ function refreshT9Suggestions() {
         `<div class="suggestion ${i === 0 ? 't9-best' : ''}" data-t9-word="${esc(word)}">${esc(word)}</div>`
       ).join('')
     : '<div class="suggestion t9-placeholder">Нет совпадений</div>';
-  suggestBar.classList.remove('hidden');
+  showT9TopBar();
 }
 
 function languageAtOffset(direction) {
@@ -839,20 +898,32 @@ function toggleLanguage(language) {
   }
   renderSettings();
 }
-let suggestionsTimer = 0;
+let suggestionsTimer = 0, suggestionsRequestId = 0;
 function scheduleSuggestions() {
   clearTimeout(suggestionsTimer);
-  suggestionsTimer = setTimeout(refreshSuggestions, 75);
+  suggestionsTimer = setTimeout(refreshSuggestions, 25);
 }
 function refreshSuggestions() {
-  if (privacyMode) { suggestBar.classList.add('hidden'); return; }
-  if (cfg.t9Mode) { refreshT9Suggestions(); return; }
-  if (!suggestBar || !cfg.autocorrect || !A.suggestions) {
-    suggestBar?.classList.add('hidden');
+  if (privacyMode) {
+    suggestionsRequestId++;
+    t9Candidates = [];
+    hideT9TopBar();
+    suggestBar.classList.add('hidden');
     return;
   }
+  if (cfg.t9Mode) { refreshT9Suggestions(); return; }
+  hideT9TopBar();
+  if (!A.requestSuggestions || !cfg.autocorrect) {
+    suggestBar.classList.add('hidden');
+    suggestBar.innerHTML = '';
+    return;
+  }
+  A.requestSuggestions(lang, ++suggestionsRequestId);
+}
+function onSuggestionsResult(requestId, language, raw) {
+  if (requestId !== suggestionsRequestId || language !== lang || privacyMode || cfg.t9Mode) return;
   let items = [];
-  try { items = JSON.parse(A.suggestions(lang) || '[]'); } catch (e) {}
+  try { items = JSON.parse(raw || '[]'); } catch (e) {}
   if (!Array.isArray(items) || !items.length) {
     suggestBar.classList.add('hidden');
     suggestBar.innerHTML = '';
@@ -866,18 +937,28 @@ function refreshSuggestions() {
 suggestBar.addEventListener('click', e => {
   const t9Item = e.target.closest('[data-t9-word]');
   if (t9Item) {
+    const word = t9Item.dataset.t9Word;
+    const chosenIndex = t9Candidates.indexOf(word);
+    if (chosenIndex > 0 && A.recordT9Correction) A.recordT9Correction(t9Sequence, lang, word);
     A.haptic();
-    A.type(t9Item.dataset.t9Word);
+    A.commitT9Word(word);
     t9Sequence = '';
     t9Candidates = [];
     refreshT9Suggestions();
+    scheduleSuggestions();
     return;
   }
   const item = e.target.closest('[data-word]');
   if (!item) return;
   A.haptic();
-  A.replaceCurrentWord(item.dataset.word);
+  A.acceptSuggestion(item.dataset.word);
   scheduleSuggestions();
+});
+suggestClose.addEventListener('click', () => {
+  A.haptic();
+  t9Sequence = '';
+  t9Candidates = [];
+  refreshT9Suggestions();
 });
 function onDictionaryReady(language) {
   if (language === lang) refreshSuggestions();
@@ -888,6 +969,8 @@ function setPrivacyMode(on) {
     t9Sequence = '';
     t9Candidates = [];
     suggestBar.innerHTML = '';
+    hideT9TopBar();
+    suggestionsRequestId++;
     suggestBar.classList.add('hidden');
   }
   render();
