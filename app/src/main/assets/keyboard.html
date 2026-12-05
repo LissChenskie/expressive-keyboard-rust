@@ -62,8 +62,13 @@ svg{width:22px;height:22px;display:block}
 .sb.on .gear{transform:rotate(-90deg)}
 
 /* клавиши */
-#keys{flex:1;display:flex;flex-direction:column;gap:7px;touch-action:none;animation:fade .3s}
-.row{flex:1;display:flex;gap:5px}
+#suggestBar{height:29px;flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 2px;overflow:hidden}
+.suggestion{flex:1;min-width:0;height:27px;border-radius:14px;background:var(--fn);color:var(--fnText);display:grid;place-items:center;
+  padding:0 8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggestion:active{background:var(--press);transform:scale(.97)}
+.suggestion:first-child{background:var(--accent);color:var(--onAccent)}
+#keys{flex:1;display:flex;flex-direction:column;gap:7px;touch-action:none;animation:fade .3s;min-height:0}
+.row{flex:1;display:flex;gap:5px;min-height:0}
 .half{flex:.5}
 .k{
   flex:1 1 0;min-width:0;position:relative;
@@ -79,8 +84,11 @@ svg{width:22px;height:22px;display:block}
 .k.pop{background:var(--accent);color:var(--onAccent)}
 .fn{background:var(--fn);color:var(--fnText);font-size:15px;font-weight:600}
 .w15{flex-grow:1.5}
-.space{flex-grow:4.6;border-radius:999px;font-size:13px;font-weight:500}
-.space span{opacity:.55}
+.space{flex-grow:4.6;border-radius:999px;font-size:12px;font-weight:600;touch-action:none}
+.space span{opacity:.62;pointer-events:none}
+.punct{flex-grow:.9;font-size:19px;border-radius:16px}
+.punct.down{background:var(--press)}
+.num-mark{font-size:10px!important;opacity:.62!important;top:3px;right:5px}
 .enter{background:var(--accent);color:var(--onAccent);border-radius:20px}
 .enter.down{background:var(--accent);border-radius:999px}
 .shift.on{background:var(--accent);color:var(--onAccent);border-radius:999px}
@@ -164,11 +172,13 @@ body{background:transparent}
 body.hasbg #bg::after{opacity:.28}
 body.hasbg.st-matte #bg::after{opacity:.18}
 body.hasbg.st-glass #bg::after{opacity:.08}
-.blob{position:absolute;border-radius:50%;filter:blur(30px);opacity:0;transition:opacity .6s}
-body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
-.b1{width:260px;height:200px;left:-60px;top:-40px;background:var(--accent);animation:drift1 18s ease-in-out infinite alternate}
-.b2{width:240px;height:220px;right:-50px;top:60px;background:var(--press);animation:drift2 22s ease-in-out infinite alternate}
-.b3{width:220px;height:180px;left:30%;bottom:-70px;background:var(--fn);animation:drift3 26s ease-in-out infinite alternate}
+.blob{display:none}
+body:not(.hasbg).st-matte #bg{background-image:
+  radial-gradient(ellipse at 12% 10%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 52%),
+  radial-gradient(ellipse at 90% 62%,color-mix(in srgb,var(--press) 30%,transparent),transparent 56%)}
+body:not(.hasbg).st-glass #bg{background-image:
+  radial-gradient(ellipse at 14% 12%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 54%),
+  radial-gradient(ellipse at 88% 55%,color-mix(in srgb,var(--press) 36%,transparent),transparent 58%)}
 @keyframes drift1{to{transform:translate(120px,60px) scale(1.2)}}
 @keyframes drift2{to{transform:translate(-140px,40px) scale(.85)}}
 @keyframes drift3{to{transform:translate(-90px,-50px) scale(1.25)}}
@@ -207,51 +217,69 @@ body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
 #setPanel>*:nth-child(6){animation-delay:.06s}#setPanel>*:nth-child(8){animation-delay:.08s}
 #setPanel>*:nth-child(10){animation-delay:.1s}
 
-/* ================= стиль: Матовый (M3 + стекло) ================= */
+/* ================= облегчённые стили: без blur на каждой клавише ================= */
 .st-matte .k,.st-matte .ib,.st-matte .chip,.st-matte .card,.st-matte .seg div,.st-matte .fc,
-.st-matte #emoBar,.st-matte .tb,.st-matte .bgb,.st-matte .stc{
-  background:color-mix(in srgb,var(--key) 52%,transparent);
-  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
-  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 30%,transparent),0 2px 8px rgba(0,0,0,.06)}
-.st-matte .fn,.st-matte .ib,.st-matte .tb,.st-matte .eb{background:color-mix(in srgb,var(--fn) 62%,transparent)}
-.st-matte .k.down,.st-matte .card:active{background:color-mix(in srgb,var(--press) 78%,transparent)}
+.st-matte #emoBar,.st-matte .tb,.st-matte .bgb,.st-matte .stc,.st-matte .punct-popup,.st-matte .suggestion{
+  background:color-mix(in srgb,var(--key) 62%,transparent);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 28%,transparent),0 1px 3px rgba(0,0,0,.05)}
+.st-matte .fn,.st-matte .ib,.st-matte .tb,.st-matte .eb{background:color-mix(in srgb,var(--fn) 72%,transparent)}
+.st-matte .k.down,.st-matte .card:active{background:color-mix(in srgb,var(--press) 82%,transparent)}
 .st-matte .k.pop,.st-matte .enter,.st-matte .shift.on,.st-matte .ib.on,.st-matte .seg div.sel,.st-matte .fc.sel,.st-matte .stc.sel{
   background:color-mix(in srgb,var(--accent) 88%,transparent)}
-.st-matte .sb .cookie{fill:color-mix(in srgb,var(--fn) 70%,transparent)}
+.st-matte .sb .cookie{fill:color-mix(in srgb,var(--fn) 78%,transparent)}
 .st-matte .sb.on .cookie{fill:var(--accent)}
 
-/* ================= стиль: Liquid Glass ================= */
-.st-glass{--gl:rgba(255,255,255,.16);--gl2:rgba(255,255,255,.04);--edge:rgba(255,255,255,.55)}
-/* тёмное стекло: затемняем, чтобы светлые буквы читались на любом фото */
-.st-glass.dark{--gl:rgba(18,16,28,.42);--gl2:rgba(18,16,28,.22);--edge:rgba(255,255,255,.35)}
-.st-glass.dark .k.down{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(18,16,28,.2))}
+/* Liquid Glass: блики и прозрачность остаются, многократный backdrop-filter убран */
+.st-glass{--gl:rgba(255,255,255,.19);--gl2:rgba(255,255,255,.06);--edge:rgba(255,255,255,.56)}
+.st-glass.dark{--gl:rgba(18,16,28,.46);--gl2:rgba(18,16,28,.26);--edge:rgba(255,255,255,.36)}
+.st-glass.dark .k.down{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(18,16,28,.24))}
 .st-glass .k,.st-glass .ib,.st-glass .chip,.st-glass .card,.st-glass .seg div,.st-glass .fc,
-.st-glass #emoBar,.st-glass .tb,.st-glass .eb,.st-glass .bgb,.st-glass .stc{
+.st-glass #emoBar,.st-glass .tb,.st-glass .eb,.st-glass .bgb,.st-glass .stc,.st-glass .punct-popup,.st-glass .suggestion{
   background:linear-gradient(160deg,var(--gl),var(--gl2));color:var(--keyText);
-  -webkit-backdrop-filter:blur(8px) saturate(1.9) brightness(1.08);backdrop-filter:blur(8px) saturate(1.9) brightness(1.08);
-  box-shadow:inset 0 1.5px 1px var(--edge),inset 0 -1px 1px rgba(255,255,255,.18),
-    inset 0 0 0 1px rgba(255,255,255,.16),0 6px 16px rgba(0,0,0,.14);
-  text-shadow:0 1px 2px rgba(0,0,0,.18)}
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 1px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.16),0 2px 6px rgba(0,0,0,.1);
+  text-shadow:none}
 .st-glass .k{border-radius:15px}
 .st-glass .enter{border-radius:20px}
 .st-glass .space,.st-glass .shift.on{border-radius:999px}
 .st-glass .k::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.35),transparent 55%);opacity:.7;
-  transition:opacity .3s}
-.st-glass .k.down{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.1));
-  transform:scale(1.12);border-radius:20px;
-  -webkit-backdrop-filter:blur(3px) saturate(2.4) brightness(1.2);backdrop-filter:blur(3px) saturate(2.4) brightness(1.2)}
+  background:linear-gradient(150deg,rgba(255,255,255,.26),transparent 48%);opacity:.62}
+.st-glass .k.down{background:linear-gradient(160deg,rgba(255,255,255,.32),rgba(255,255,255,.12));
+  transform:scale(1.025);border-radius:18px}
 .st-glass .k.down::before{opacity:1}
-.st-glass .k.down.space{transform:scaleX(1.03) scaleY(1.1)}
+.st-glass .k.down.space{transform:scaleX(1.01) scaleY(1.02)}
 .st-glass .enter,.st-glass .shift.on,.st-glass .ib.on,.st-glass .seg div.sel,.st-glass .fc.sel,.st-glass .stc.sel,.st-glass .k.pop{
-  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 75%,transparent),color-mix(in srgb,var(--accent) 45%,transparent));
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 78%,transparent),color-mix(in srgb,var(--accent) 48%,transparent));
   color:var(--onAccent);text-shadow:none}
-.st-glass .sb .cookie{fill:rgba(255,255,255,.2);stroke:rgba(255,255,255,.5);stroke-width:1}
+.st-glass .sb .cookie{fill:rgba(255,255,255,.24);stroke:rgba(255,255,255,.5);stroke-width:1}
 .st-glass .sb.on .cookie{fill:var(--accent)}
-.st-glass #pv{background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.12));color:var(--keyText);
-  -webkit-backdrop-filter:blur(10px) saturate(2);backdrop-filter:blur(10px) saturate(2);
-  box-shadow:inset 0 1.5px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.2),0 10px 28px rgba(0,0,0,.2)}
-.st-glass .card:active,.st-glass .fc:active{transform:scale(1.04)}
+.st-glass #pv{background:linear-gradient(160deg,rgba(255,255,255,.36),rgba(255,255,255,.14));color:var(--keyText);
+  box-shadow:inset 0 1px 1px var(--edge),inset 0 0 0 1px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.16)}
+.st-glass .card:active,.st-glass .fc:active{transform:scale(1.02)}
+
+.punct-popup{position:fixed;z-index:30;display:grid;grid-template-columns:repeat(6,34px);gap:4px;padding:7px;
+  border-radius:16px;background:var(--fn);box-shadow:0 5px 16px rgba(0,0,0,.2);touch-action:none}
+.punct-choice{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;font-size:18px;background:var(--key);color:var(--keyText)}
+.punct-choice.active{background:var(--accent);color:var(--onAccent);transform:scale(1.06)}
+.punct-config{display:flex;flex-direction:column;gap:7px}
+.punct-row{display:flex;align-items:center;gap:8px;min-width:0}
+.punct-row strong{width:54px;flex:none;font-size:13px}
+.punct-options{display:flex;flex:1;gap:4px;overflow-x:auto;padding:3px 1px}
+.punct-options::-webkit-scrollbar{display:none}
+.punct-option{min-width:31px;height:32px;padding:0 6px;border-radius:10px;background:var(--key);display:grid;place-items:center;font-size:15px}
+.punct-option.sel{background:var(--accent);color:var(--onAccent)}
+.langset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.lang-option,.setting-row{height:42px;border-radius:14px;background:var(--key);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px}
+.lang-option.sel{background:var(--accent);color:var(--onAccent)}
+.switch{width:36px;height:21px;border-radius:14px;background:var(--fn);position:relative;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:var(--keyText);transition:transform .18s}
+.switch.on{background:var(--accent)}
+.switch.on::after{transform:translateX(15px);background:var(--onAccent)}
+.hint{font-size:11px;opacity:.6;padding:7px 4px 2px;line-height:1.35}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
 
 /* ================= настройки: стиль и фон ================= */
 .stl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -277,6 +305,7 @@ body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
 <body>
 <div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 <div id="pv"></div>
+<div id="punctPopup" class="punct-popup hidden"></div>
 
 <div id="top">
   <div class="ib" id="clipBtn"></div>
@@ -285,6 +314,7 @@ body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
   <div class="chip hidden" id="chip"><span id="chipText"></span></div>
 </div>
 
+<div id="suggestBar" class="hidden" aria-label="Подсказки"></div>
 <div id="keys"></div>
 
 <div id="emoPanel" class="hidden">
@@ -298,6 +328,10 @@ body:not(.hasbg).st-glass .blob, body:not(.hasbg).st-matte .blob{opacity:.85}
   <div class="sec">Цвет</div><div class="sw" id="swatches"></div>
   <div class="sec">Тема</div><div class="seg" id="modeSeg"></div>
   <div class="sec">Шрифт</div><div class="fonts" id="fonts"></div>
+  <div class="sec">Языки клавиатуры</div><div class="langset" id="languageSettings"></div>
+  <div class="sec">Знаки слева и справа от пробела</div><div class="punct-config" id="punctConfig"></div>
+  <div class="sec">Ввод</div><div class="setting-row" id="autocorrectOption"><span>Автокоррекция и подсказки</span><span class="switch"></span></div>
+  <div class="hint">Свайп по пробелу переключает включённые языки. Долгое нажатие на знаки открывает набор символов. Удерживай буквы верхнего ряда для цифр 1–10.</div>
 </div>
 
 <div id="clipPanel" class="hidden">
