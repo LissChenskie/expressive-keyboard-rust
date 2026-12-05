@@ -361,6 +361,8 @@ const A = window.Android || (() => {
   let clips = ['Привет! Это пример текста из буфера', 'https://example.com', 'Встреча в 15:00 у главного входа'];
   return {
     type: t => console.log('type', t), backspace() {}, enter() {}, haptic() {}, switchIme() {},
+    space() { console.log('space'); }, setLanguage() {}, suggestions: () => '[]',
+    replaceCurrentWord: w => console.log('replace word', w),
     getClips: () => JSON.stringify(clips), lastClipAge: () => 0,
     pasteClip: i => console.log('paste', clips[i]),
     deleteClip: i => { clips.splice(i, 1); onClipsChanged(); },
@@ -397,6 +399,650 @@ const LAYOUTS = {
 const SYM  = ['1234567890', '@#$_&-+()/', '*"\':;!?'];
 const SYM2 = ['~`|•√π÷×¶∆', '£€¥^°={}\\', '%©®™✓[]'];
 const ALT  = { 'е': 'ё', 'ь': 'ъ' };   // долгое нажатие
+const LANGUAGE_NAMES = { en: 'English', ru: 'Русский' };
+const LANGUAGE_ORDER = ['en', 'ru'];
+const PUNCTUATION = [',', '.', '?', '!', ';', ':', '…', '—', '-', '(', ')', '[', ']', '"', "'", '@', '#', ' = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let lang = store('lang') || 'en';
+let enabledLanguages = ['en', 'ru'];
+try {
+  const savedLanguages = JSON.parse(store('enabledLanguages') || '["en","ru"]');
+  if (Array.isArray(savedLanguages)) enabledLanguages = LANGUAGE_ORDER.filter(x => savedLanguages.includes(x));
+} catch (e) {}
+if (!enabledLanguages.length) enabledLanguages = ['en'];
+if (!enabledLanguages.includes(lang)) lang = enabledLanguages[0];
+let punctLeft = store('punctLeft') || ',';
+let punctRight = store('punctRight') || '.';
+if (!PUNCTUATION.includes(punctLeft)) punctLeft = ',';
+if (!PUNCTUATION.includes(punctRight)) punctRight = '.';
+let layer = 'abc';          // abc | sym | sym2
+let shift = 0;              // 0 выкл, 1 одна буква, 2 caps lock
+let lastShift = 0;
+let enterKind = 'enter';
+let clips = [];
+let panel = false;
+let chipDismissedAt = 0;
+
+const $ = id => document.getElementById(id);
+const keysEl = $('keys'), panelEl = $('clipPanel'), listEl = $('clipList');
+const setPanel = $('setPanel'), setBtn = $('setBtn');
+const emoBtn = $('emoBtn'), emoPanel = $('emoPanel'), emoGrid = $('emoGrid'), emoBar = $('emoBar');
+const clipBtn = $('clipBtn'), chip = $('chip');
+const suggestBar = $('suggestBar'), punctPopup = $('punctPopup');
+clipBtn.innerHTML = ICON.clip;
+chip.insertAdjacentHTML('afterbegin', ICON.clip);
+
+function key(k, label, cls = '', extra = '') {
+  return `<div class="k ${cls}" data-k="${esc(k)}" ${extra}>${label}</div>`;
+}
+
+function render() {
+  const rows = layer === 'abc' ? LAYOUTS[lang] : layer === 'sym' ? SYM : SYM2;
+  const pad = layer === 'abc' && lang === 'en';
+  let h = '';
+  rows.forEach((r, i) => {
+    h += '<div class="row">';
+    if (i === 2) {
+      h += layer === 'abc' ? key('shift', ICON.shift, 'fn w15 shift')
+         : layer === 'sym' ? key('sym2', esc('=\\\\<'), 'fn w15')
+         : key('sym', '?123', 'fn w15');
+    }
+    if (i === 1 && pad) h += '<div class="half"></div>';
+    [...r].forEach((c, col) => {
+      const alt = ALT[c];
+      const num = i === 0 ? String(col + 1) : '';
+      const marks = num ? `<i class="num-mark">${num}</i>` : (alt ? `<i>${esc(alt)}</i>` : '');
+      const attrs = [alt ? `data-alt="${esc(alt)}"` : '', num ? `data-num="${num}"` : ''].filter(Boolean).join(' ');
+      h += key(c, esc(c) + marks, 'ch', attrs);
+    });
+    if (i === 1 && pad) h += '<div class="half"></div>';
+    if (i === 2) h += key('bksp', ICON.bksp, 'fn w15');
+    h += '</div>';
+  });
+  const abcLabel = lang === 'ru' ? 'АБВ' : 'ABC';
+  const languageLabel = LANGUAGE_NAMES[lang] || lang.toUpperCase();
+  h += '<div class="row">'
+     + key(layer === 'abc' ? 'sym' : 'abc', layer === 'abc' ? '?123' : abcLabel, 'fn w15')
+     + key('punct-left', esc(punctLeft), 'ch punct', 'data-punct="left"')
+     + key('space', `<span>${esc(languageLabel)} ↔</span>`, 'space')
+     + key('punct-right', esc(punctRight), 'ch punct', 'data-punct="right"')
+     + key('enter', ENTER[enterKind] || ENTER.enter, 'enter w15')
+     + '</div>';
+  keysEl.innerHTML = h;
+  const sig = layer + lang;
+  if (sig !== lastSig) {
+    keysEl.classList.remove('cascade'); void keysEl.offsetWidth; keysEl.classList.add('cascade');
+    if (lastSig && lastSig.slice(-2) !== lang) keysEl.querySelector('.space').classList.add('swap');
+    lastSig = sig;
+  }
+  applyCase();
+}
+
+let lastSig = '', lastShiftDrawn = 0;
+function applyCase() {
+  if (layer === 'abc') {
+    keysEl.querySelectorAll('.k.ch').forEach(el => {
+      const c = el.dataset.k;
+      el.firstChild.nodeValue = shift ? c.toUpperCase() : c;
+    });
+  }
+  const s = keysEl.querySelector('.shift');
+  if (s) {
+    s.classList.toggle('on', shift > 0);
+    s.classList.toggle('lock', shift === 2);
+    s.innerHTML = shift ? ICON.shiftOn : ICON.shift;
+    if (shift !== lastShiftDrawn) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+    lastShiftDrawn = shift;
+  }
+}
+
+// ---------- нажатия ----------
+const active = new Map();
+
+keysEl.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  const el = e.target.closest('.k') || nearestKey(e.clientX, e.clientY, e.target.closest('.row') || rowAt(e.clientY));
+  if (!el) return;
+  e.preventDefault();
+  el.classList.add('down');
+  if (el.classList.contains('ch')) showPreview(el);
+  A.haptic();
+  const state = {
+    el, k: el.dataset.k, t: 0, r: 0, done: false, at: performance.now(),
+    startX: e.clientX, startY: e.clientY, dx: 0, swiped: false,
+    picker: false, side: el.dataset.punct || '', selectedPunct: null
+  };
+  active.set(e.pointerId, state);
+
+  if (state.k === 'bksp') {
+    A.backspace();
+    state.t = setTimeout(() => { state.r = setInterval(() => A.backspace(), 50); }, 420);
+  } else if (el.dataset.punct) {
+    state.t = setTimeout(() => {
+      state.done = true;
+      state.picker = true;
+      A.haptic();
+      openPunctPicker(el);
+    }, 390);
+  } else if (el.dataset.alt || el.dataset.long || el.dataset.num) {
+    state.t = setTimeout(() => {
+      state.done = true;
+      A.haptic();
+      el.classList.add('pop');
+      if (el.dataset.num) {
+        if (pvKey === el) pv.textContent = el.dataset.num;
+        typeChar(el.dataset.num);
+      } else if (el.dataset.alt) {
+        if (pvKey === el) pv.textContent = shift ? el.dataset.alt.toUpperCase() : el.dataset.alt;
+        typeChar(el.dataset.alt);
+      } else if (el.dataset.long === 'ime') A.switchIme();
+    }, 390);
+  } else if (state.k !== 'space') {
+    press(state.k);
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  const state = active.get(e.pointerId);
+  if (!state) return;
+  if (state.k === 'space') {
+    state.dx = e.clientX - state.startX;
+    const dy = Math.abs(e.clientY - state.startY);
+    if (Math.abs(state.dx) > 42 && dy < 34) {
+      state.swiped = true;
+      state.el.classList.add('pop');
+      const next = languageAtOffset(state.dx < 0 ? 1 : -1);
+      const span = state.el.querySelector('span');
+      if (span) span.textContent = (LANGUAGE_NAMES[next] || next) + ' ↔';
+    }
+  }
+  if (state.picker) {
+    const option = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-punct-option]');
+    state.selectedPunct = option ? option.dataset.punctOption : null;
+    punctPopup.querySelectorAll('[data-punct-option]').forEach(node => {
+      node.classList.toggle('active', node.dataset.punctOption === state.selectedPunct);
+    });
+  }
+});
+
+// тап в отступ у края экрана — ищем ряд по высоте пальца
+function rowAt(y) {
+  return [...keysEl.querySelectorAll('.row')].find(r => {
+    const b = r.getBoundingClientRect(); return y >= b.top && y <= b.bottom;
+  }) || null;
+}
+
+// ---------- превью буквы над пальцем ----------
+const pv = $('pv');
+let pvKey = null, pvT = 0;
+function showPreview(el) {
+  const r = el.getBoundingClientRect();
+  const w = Math.max(46, r.width * 1.35);
+  pv.textContent = el.firstChild.nodeValue;
+  pv.style.width = w + 'px';
+  pv.style.left = Math.min(Math.max(2, r.left + r.width / 2 - w / 2), innerWidth - w - 2) + 'px';
+  pv.style.top = Math.max(0, r.top - 64) + 'px';
+  clearTimeout(pvT);
+  pv.classList.remove('show'); void pv.offsetWidth; pv.classList.add('show');
+  pvKey = el;
+}
+function hidePreview(el) {
+  if (el !== pvKey) return;
+  clearTimeout(pvT);
+  pvT = setTimeout(() => { pv.classList.remove('show'); pvKey = null; }, 70);
+}
+
+function openPunctPicker(el) {
+  punctPopup.innerHTML = PUNCTUATION.map(p =>
+    `<div class="punct-choice" data-punct-option="${esc(p)}">${esc(p)}</div>`
+  ).join('');
+  const r = el.getBoundingClientRect();
+  const width = 6 * 34 + 5 * 4 + 14;
+  const height = 3 * 34 + 2 * 4 + 14;
+  const left = Math.max(4, Math.min(innerWidth - width - 4, r.left + r.width / 2 - width / 2));
+  const top = r.top - height - 7 >= 4 ? r.top - height - 7 : Math.min(innerHeight - height - 4, r.bottom + 7);
+  punctPopup.style.left = left + 'px';
+  punctPopup.style.top = top + 'px';
+  punctPopup.classList.remove('hidden');
+}
+function closePunctPicker() {
+  punctPopup.classList.add('hidden');
+  punctPopup.innerHTML = '';
+}
+
+function nearestKey(x, y, row) {
+  // внутри ряда (щель, пустой край) — ближайшая клавиша ряда; между рядами — не дальше ~40px
+  let best = null, bd = row ? Infinity : 1600;
+  for (const k of (row || keysEl).querySelectorAll('.k')) {
+    const r = k.getBoundingClientRect();
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    const d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
+}
+
+// клавиатура спряталась посреди нажатия — гасим всё (иначе ⌫ стирает бесконечно)
+function releaseAll() {
+  pv.classList.remove('show'); pvKey = null;
+  if (typeof stopEmoBksp === 'function') stopEmoBksp();
+  for (const s of active.values()) { clearTimeout(s.t); clearInterval(s.r); s.el.classList.remove('down', 'pop'); }
+  active.clear();
+}
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', releaseAll);
+
+function release(e) {
+  const state = active.get(e.pointerId);
+  if (!state) return;
+  active.delete(e.pointerId);
+  clearTimeout(state.t);
+  clearInterval(state.r);
+
+  if (e.type === 'pointerup') {
+    if (state.picker) {
+      if (state.selectedPunct) {
+        A.haptic();
+        A.type(state.selectedPunct);
+        scheduleSuggestions();
+      }
+      closePunctPicker();
+    } else if (state.k === 'space') {
+      if (state.swiped) switchLanguage(state.dx < 0 ? 1 : -1);
+      else press('space');
+    } else if ((state.el.dataset.alt || state.el.dataset.long || state.el.dataset.num || state.el.dataset.punct) && !state.done) {
+      press(state.k);
+    }
+  } else if (state.picker) closePunctPicker();
+
+  const el = state.el, dt = performance.now() - state.at;
+  setTimeout(() => el.classList.remove('down', 'pop'), Math.max(0, 90 - dt));
+  hidePreview(el);
+}
+
+// касание в отступе страницы (у самого края) тоже ловим
+document.addEventListener('pointerdown', e => {
+  // e.target.isConnected: клавиша, которую только что убрал render() (после ?123), — это не тап у края
+  if (e.target.isConnected && !keysEl.contains(e.target) && !panel &&
+      !e.target.closest('#top') && !e.target.closest('#punctPopup') && !e.target.closest('#suggestBar')) {
+    keysEl.dispatchEvent(new PointerEvent('pointerdown', e));
+  }
+});
+window.addEventListener('pointerup', release);
+window.addEventListener('pointercancel', release);
+
+function press(k) {
+  switch (k) {
+    case 'shift': {
+      const now = Date.now();
+      if (shift === 2) shift = 0;
+      else if (now - lastShift < 350) shift = 2;
+      else shift = shift ? 0 : 1;
+      lastShift = now;
+      applyCase();
+      break;
+    }
+    case 'sym': layer = 'sym'; render(); break;
+    case 'sym2': layer = 'sym2'; render(); break;
+    case 'abc': layer = 'abc'; render(); break;
+    case 'punct-left': typeChar(punctLeft); break;
+    case 'punct-right': typeChar(punctRight); break;
+    case 'space': A.space(!!cfg.autocorrect, lang); setTimeout(refreshSuggestions, 80); break;
+    case 'enter': A.enter(); break;
+    default: typeChar(k);
+  }
+}
+
+function typeChar(c) {
+  if (layer === 'abc' && shift) c = c.toUpperCase();
+  A.type(c);
+  if (shift === 1) { shift = 0; applyCase(); }
+  setTimeout(refreshSuggestions, 85);
+}
+
+function languageAtOffset(direction) {
+  const index = Math.max(0, enabledLanguages.indexOf(lang));
+  return enabledLanguages[(index + direction + enabledLanguages.length) % enabledLanguages.length];
+}
+function switchLanguage(direction) {
+  if (enabledLanguages.length < 2) return;
+  lang = languageAtOffset(direction);
+  store('lang', lang);
+  render();
+  A.setLanguage(lang);
+  refreshSuggestions();
+}
+function setPunctuation(side, value) {
+  if (!PUNCTUATION.includes(value)) return;
+  if (side === 'left') { punctLeft = value; store('punctLeft', value); }
+  else { punctRight = value; store('punctRight', value); }
+  render();
+  renderSettings();
+}
+function toggleLanguage(language) {
+  const enabled = enabledLanguages.includes(language);
+  if (enabled && enabledLanguages.length === 1) return;
+  enabledLanguages = enabled
+    ? enabledLanguages.filter(x => x !== language)
+    : LANGUAGE_ORDER.filter(x => enabledLanguages.includes(x) || x === language);
+  store('enabledLanguages', JSON.stringify(enabledLanguages));
+  if (!enabledLanguages.includes(lang)) {
+    lang = enabledLanguages[0];
+    store('lang', lang);
+    render();
+    A.setLanguage(lang);
+  }
+  renderSettings();
+}
+let suggestionsTimer = 0;
+function scheduleSuggestions() {
+  clearTimeout(suggestionsTimer);
+  suggestionsTimer = setTimeout(refreshSuggestions, 75);
+}
+function refreshSuggestions() {
+  if (!suggestBar || !cfg.autocorrect || !A.suggestions) {
+    suggestBar?.classList.add('hidden');
+    return;
+  }
+  let items = [];
+  try { items = JSON.parse(A.suggestions(lang) || '[]'); } catch (e) {}
+  if (!Array.isArray(items) || !items.length) {
+    suggestBar.classList.add('hidden');
+    suggestBar.innerHTML = '';
+    return;
+  }
+  suggestBar.innerHTML = items.slice(0, 3).map(item =>
+    `<div class="suggestion" data-word="${esc(item.word)}">${esc(item.word)}</div>`
+  ).join('');
+  suggestBar.classList.remove('hidden');
+}
+suggestBar.addEventListener('click', e => {
+  const item = e.target.closest('[data-word]');
+  if (!item) return;
+  A.haptic();
+  A.replaceCurrentWord(item.dataset.word);
+  scheduleSuggestions();
+});
+function onDictionaryReady(language) {
+  if (language === lang) refreshSuggestions();
+}
+
+// ---------- буфер обмена ----------
+function onClipsChanged() {
+  try { clips = JSON.parse(A.getClips()); } catch (e) { clips = []; }
+  listEl.innerHTML = clips.length
+    ? clips.map((c, i) =>
+        `<div class="card" data-i="${i}" style="animation-delay:${Math.min(i, 10) * 30}ms">
+           <div class="ct">${esc(c)}</div><div class="x" data-del="${i}">${ICON.close}</div>
+         </div>`).join('')
+    : '<div class="empty">Тут появится всё, что ты скопируешь</div>';
+  updateChip();
+}
+
+function updateChip() {
+  const age = A.lastClipAge();
+  const fresh = clips.length && age < 120000 && Date.now() - age > chipDismissedAt + 50;
+  chip.classList.toggle('hidden', !fresh || !!panel);
+  if (fresh) $('chipText').textContent = clips[0].replace(/\s+/g, ' ');
+}
+
+// panel: false | 'clip' | 'set'
+function openPanel(name) {
+  panel = name || false;
+  keysEl.classList.toggle('hidden', !!panel);
+  panelEl.classList.toggle('hidden', panel !== 'clip');
+  setPanel.classList.toggle('hidden', panel !== 'set');
+  clipBtn.classList.toggle('on', panel === 'clip');
+  setBtn.classList.toggle('on', panel === 'set');
+  emoPanel.classList.toggle('hidden', panel !== 'emo');
+  emoBtn.classList.toggle('on', panel === 'emo');
+  if (panel === 'emo') showEmoji(); else stopEmoBksp();
+  if (panel === 'set') renderSettings();
+  updateChip();
+}
+function togglePanel(on) { openPanel(on ? 'clip' : false); }
+
+clipBtn.addEventListener('click', () => { A.haptic(); openPanel(panel === 'clip' ? false : 'clip'); });
+setBtn.addEventListener('click', () => { A.haptic(); openPanel(panel === 'set' ? false : 'set'); });
+emoBtn.addEventListener('click', () => { A.haptic(); openPanel(panel === 'emo' ? false : 'emo'); });
+
+// ---------- эмодзи ----------
+emoBtn.innerHTML = S('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><path d="M9 9.5v.5M15 9.5v.5"/>', true);
+let recent = [];
+try { recent = JSON.parse(store('recent') || '[]'); } catch (e) {}
+let emoBuilt = false;
+
+function emoCells(list) { return list.map(e => `<div class="em">${e}</div>`).join(''); }
+function showEmoji() {
+  if (!emoBuilt) {
+    let h = '<div class="es" data-sec="recent"><div class="eh">Недавние</div><div class="eg" id="recentGrid"></div></div>';
+    for (const c of EMOJI) h += `<div class="es" data-sec="${c.id}"><div class="eh">${c.title}</div><div class="eg">${emoCells(c.list.split(' '))}</div></div>`;
+    emoGrid.innerHTML = h;
+    emoBuilt = true;
+  }
+  emoBar.innerHTML = `<div class="eb" data-abc>${lang === 'ru' ? 'АБВ' : 'ABC'}</div>`
+    + '<div class="et" data-go="recent">🕘</div>'
+    + EMOJI.map(c => `<div class="et" data-go="${c.id}">${c.icon}</div>`).join('')
+    + `<div class="eb" id="emoBksp">${ICON.bksp}</div>`;
+  const rg = $('recentGrid');
+  rg.innerHTML = emoCells(recent);
+  rg.parentElement.classList.toggle('hidden', !recent.length);
+  emoGrid.scrollTop = 0;
+  markTab();
+}
+function markTab() {
+  let cur = null;
+  for (const sec of emoGrid.querySelectorAll('.es')) {
+    if (sec.classList.contains('hidden')) continue;
+    if (!cur || sec.offsetTop <= emoGrid.scrollTop + 20) cur = sec.dataset.sec;
+  }
+  emoBar.querySelectorAll('.et').forEach(t => t.classList.toggle('on', t.dataset.go === cur));
+}
+emoGrid.addEventListener('scroll', markTab, { passive: true });
+emoGrid.addEventListener('click', e => {
+  const cell = e.target.closest('.em');
+  if (!cell) return;
+  const em = cell.textContent;
+  A.haptic();
+  A.type(em);
+  recent = [em, ...recent.filter(x => x !== em)].slice(0, 24);
+  store('recent', JSON.stringify(recent));
+});
+emoBar.addEventListener('click', e => {
+  if (e.target.closest('[data-abc]')) { A.haptic(); openPanel(false); return; }
+  const t = e.target.closest('[data-go]');
+  if (!t) return;
+  A.haptic();
+  const sec = emoGrid.querySelector(`[data-sec="${t.dataset.go}"]`);
+  emoGrid.scrollTo({ top: sec.classList.contains('hidden') ? 0 : sec.offsetTop });
+});
+// ⌫ в панели эмодзи: зажатие стирает подряд
+let eb = { t: 0, r: 0 };
+function stopEmoBksp() { clearTimeout(eb.t); clearInterval(eb.r); }
+emoBar.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#emoBksp')) return;
+  e.preventDefault();
+  A.haptic(); A.backspace();
+  stopEmoBksp();
+  eb.t = setTimeout(() => { eb.r = setInterval(() => A.backspace(), 50); }, 420);
+});
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, stopEmoBksp));
+chip.addEventListener('click', () => { A.haptic(); A.pasteClip(0); chipDismissedAt = Date.now(); updateChip(); });
+$('clearBtn').addEventListener('click', () => { A.haptic(); A.clearClips(); });
+listEl.addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { A.haptic(); A.deleteClip(+del.dataset.del); return; }
+  const card = e.target.closest('.card');
+  if (card) { A.haptic(); A.pasteClip(+card.dataset.i); togglePanel(false); }
+});
+
+// ---------- настройки: цвет, тема, шрифт ----------
+
+function cookiePath(n, size, depth) {   // круг с волнистым краем
+  const c = size / 2, R = c - depth; let d = '';
+  for (let i = 0; i <= 360; i += 2) {
+    const a = i * Math.PI / 180, r = R + depth * Math.cos(n * a);
+    d += (i ? 'L' : 'M') + (c + r * Math.cos(a)).toFixed(2) + ' ' + (c + r * Math.sin(a)).toFixed(2);
+  }
+  return d + 'Z';
+}
+setBtn.innerHTML = `<svg class="cookie" viewBox="0 0 40 40"><path d="${cookiePath(9, 40, 1.8)}"/></svg>
+  <svg class="gear" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>`;
+
+const PRESETS = [
+  { id: 'you' }, { id: 'violet', h: 265 }, { id: 'pink', h: 330 }, { id: 'red', h: 5 },
+  { id: 'orange', h: 28 }, { id: 'green', h: 145 }, { id: 'teal', h: 180 }, { id: 'blue', h: 215 },
+  { id: 'mono', h: 240, s: 0 },
+];
+const STYLES = [
+  { id: 'm3', name: 'Expressive', cls: 'm' },
+  { id: 'matte', name: 'Матовый', cls: 't' },
+  { id: 'glass', name: 'Liquid Glass', cls: 'g' },
+];
+const MODES = [['auto', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']];
+const FONTS = [
+  { id: 'system', name: 'Системный', css: '"Google Sans Flex","Google Sans",Roboto,system-ui,sans-serif' },
+  { id: 'nunito', name: 'Nunito', css: 'Nunito,sans-serif' },
+  { id: 'comfortaa', name: 'Comfortaa', css: 'Comfortaa,sans-serif' },
+  { id: 'unbounded', name: 'Unbounded', css: 'Unbounded,sans-serif' },
+  { id: 'mono', name: 'Mono', css: '"JetBrains Mono",monospace' },
+  { id: 'caveat', name: 'Caveat', css: 'Caveat,cursive' },
+];
+
+let cfg = { style: 'm3', color: 'you', mode: 'auto', font: 'system', autocorrect: true };
+try { Object.assign(cfg, JSON.parse(store('cfg') || '{}')); } catch (e) {}
+if (typeof cfg.autocorrect !== 'boolean') cfg.autocorrect = true;
+let sys = null;   // цвета системы (из обоев), приходят из Kotlin
+
+function palette(h, sat, dark) {
+  const c = (s, l) => `hsl(${h} ${Math.round(s * sat)}% ${l}%)`;
+  return dark
+    ? { bg: c(18, 9), key: c(14, 19), keyText: c(20, 92), fn: c(28, 28), fnText: c(60, 90),
+        accent: c(75, 78), onAccent: c(50, 18), press: c(35, 36) }
+    : { bg: c(45, 93), key: c(60, 99), keyText: c(15, 12), fn: c(50, 85), fnText: c(40, 15),
+        accent: c(55, 45), onAccent: '#ffffff', press: c(65, 78) };
+}
+const cv = document.createElement('canvas').getContext('2d');
+const toHex = css => { cv.fillStyle = '#000'; cv.fillStyle = css; return cv.fillStyle; };
+
+function isDark() {
+  if (cfg.mode !== 'auto') return cfg.mode === 'dark';
+  return sys ? !!sys.night : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function themeFor(id, dark) {
+  if (id === 'you') return sys ? (dark ? sys.dark : sys.light) : palette(265, 1, dark);
+  const p = PRESETS.find(p => p.id === id) || PRESETS[1];
+  return palette(p.h, p.s ?? 1, dark);
+}
+function applyTheme() {
+  const t = themeFor(cfg.color, isDark());
+  const root = document.documentElement.style;
+  for (const k in t) root.setProperty('--' + k, t[k]);
+  root.setProperty('--font', (FONTS.find(f => f.id === cfg.font) || FONTS[0]).css);
+  document.body.classList.toggle('uj', cfg.font === 'unbounded');
+  document.body.classList.toggle('dark', isDark());
+  for (const st of STYLES) document.body.classList.toggle('st-' + st.id, cfg.style === st.id);
+  if (A.setNavColor) A.setNavColor(toHex(t.bg));
+}
+function saveCfg() { store('cfg', JSON.stringify(cfg)); applyTheme(); renderSettings(); }
+
+function renderSettings() {
+  const dark = isDark();
+  $('styles').innerHTML = STYLES.map(st =>
+    `<div class="stc ${cfg.style === st.id ? 'sel' : ''}" data-st="${st.id}"><i class="${st.cls}"></i>${st.name}</div>`).join('');
+  const pic = S('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', true);
+  $('bgRow').innerHTML = `<div class="bgb" data-bg="pick">${pic}${hasBg ? 'Сменить фото' : 'Выбрать фото'}</div>`
+    + (hasBg ? `<div class="bgb" data-bg="clear">${ICON.close}Убрать</div>` : '');
+  $('swatches').innerHTML = PRESETS.map(p => {
+    const t = themeFor(p.id, dark);
+    const bg = p.id === 'you'
+      ? `conic-gradient(${t.accent} 0 25%, ${t.fn} 0 50%, ${t.press} 0 75%, ${t.key} 0)`
+      : t.accent;
+    const icon = p.id === 'you'
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg>' : '';
+    return `<div class="dot ${cfg.color === p.id ? 'sel' : ''}" data-c="${p.id}" style="background:${bg};color:${t.onAccent}">${icon}</div>`;
+  }).join('');
+  $('modeSeg').innerHTML = MODES.map(([id, n]) =>
+    `<div class="${cfg.mode === id ? 'sel' : ''}" data-m="${id}">${n}</div>`).join('');
+  $('fonts').innerHTML = FONTS.map(f =>
+    `<div class="fc ${cfg.font === f.id ? 'sel' : ''}" data-f="${f.id}"><b style='font-family:${f.css}'>Аа</b><span>${f.name}</span></div>`).join('');
+  $('languageSettings').innerHTML = LANGUAGE_ORDER.map(id =>
+    `<div class="lang-option ${enabledLanguages.includes(id) ? 'sel' : ''}" data-language="${id}">${LANGUAGE_NAMES[id]}</div>`
+  ).join('');
+  const punctuationRow = (side, label, selected) =>
+    `<div class="punct-row"><strong>${label}</strong><div class="punct-options">${PUNCTUATION.map(p =>
+      `<div class="punct-option ${p === selected ? 'sel' : ''}" data-punct-set="${side}" data-punct-value="${esc(p)}">${esc(p)}</div>`
+    ).join('')}</div></div>`;
+  $('punctConfig').innerHTML = punctuationRow('left', 'Слева', punctLeft) + punctuationRow('right', 'Справа', punctRight);
+  $('autocorrectOption').querySelector('.switch').classList.toggle('on', !!cfg.autocorrect);
+}
+setPanel.addEventListener('click', e => {
+  const d = e.target.closest('[data-c]'), m = e.target.closest('[data-m]'), f = e.target.closest('[data-f]');
+  const st = e.target.closest('[data-st]'), bg = e.target.closest('[data-bg]');
+  const language = e.target.closest('[data-language]');
+  const punctuation = e.target.closest('[data-punct-set]');
+  const autocorrect = e.target.closest('#autocorrectOption');
+  if (language) { A.haptic(); toggleLanguage(language.dataset.language); return; }
+  if (punctuation) { A.haptic(); setPunctuation(punctuation.dataset.punctSet, punctuation.dataset.punctValue); return; }
+  if (autocorrect) { A.haptic(); cfg.autocorrect = !cfg.autocorrect; saveCfg(); refreshSuggestions(); return; }
+  if (bg) {
+    A.haptic();
+    if (bg.dataset.bg === 'pick') { if (A.pickBg) A.pickBg(); }
+    else if (A.clearBg) A.clearBg();
+    return;
+  }
+  if (!d && !m && !f && !st) return;
+  A.haptic();
+  if (st) cfg.style = st.dataset.st;
+  if (d) cfg.color = d.dataset.c;
+  if (m) cfg.mode = m.dataset.m;
+  if (f) cfg.font = f.dataset.f;
+  saveCfg();
+});
+
+// ---------- своё фото на фоне ----------
+let hasBg = false, bgVer = -1;
+function loadBg() {
+  if (!A.bgVersion) return;
+  const v = A.bgVersion();
+  if (v === bgVer) return;
+  bgVer = v;
+  const url = A.getBg();
+  hasBg = !!url;
+  $('bg').style.backgroundImage = url ? `url("${url}")` : '';
+  document.body.classList.toggle('hasbg', hasBg);
+  if (panel === 'set') renderSettings();
+}
+
+// ---------- вызовы из Kotlin ----------
+function setTheme(t) { sys = t.light ? t : { light: t, dark: t, night: false }; applyTheme(); if (panel === 'set') renderSettings(); }
+function setEnter(kind) {
+  enterKind = kind;
+  const el = keysEl.querySelector('.enter');
+  if (el) el.innerHTML = ENTER[kind] || ENTER.enter;
+}
+function setMode(m) {
+  layer = m === 'sym' ? 'sym' : 'abc';
+  if (panel) togglePanel(false);
+  render();
+}
+function autoCaps(on) {
+  if (shift === 2 || layer !== 'abc') return;
+  shift = on ? 1 : 0;
+  applyCase();
+}
+
+applyTheme();
+loadBg();
+render();
+A.setLanguage(lang);
+onClipsChanged();
+refreshSuggestions();
+</script>
+</body>
+</html>
+, '%', '&', '/'];
 
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
