@@ -765,6 +765,43 @@ class KeyboardService : InputMethodService() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun persistNativeSettings(serialized: String) {
+            if (serialized.length > 16_384) return
+            try {
+                val json = JSONObject(serialized)
+                val languageArray = json.optJSONArray("enabledLanguages")
+                val languages = if (languageArray == null) listOf("uk", "ru", "en") else
+                    (0 until languageArray.length()).map { languageArray.optString(it) }
+                val settings = NativeKeyboardSettings(
+                    style = json.optString("style", "m3"),
+                    color = json.optString("color", "you"),
+                    mode = json.optString("mode", "auto"),
+                    font = json.optString("font", "system"),
+                    suggestions = json.optBoolean("suggestions", true),
+                    autocorrect = json.optBoolean("autocorrect", true),
+                    t9Mode = json.optBoolean("t9Mode", false),
+                    enabledLanguages = languages
+                ).normalized()
+                saveNativeSettings(settings)
+                val activeLanguage = json.optString("language", "uk")
+                    .takeIf { it in settings.enabledLanguages } ?: settings.enabledLanguages.first()
+                val target = json.optString("translatorTo", "")
+                val punctLeft = json.optString("punctLeft", ",")
+                val punctRight = json.optString("punctRight", ".")
+                val punctuation = listOf(",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\\\"", "'", "@", "#", "$", "%", "&", "/")
+                prefs.edit()
+                    .putString("nativeLanguage", activeLanguage)
+                    .putString("nativePunctLeft", punctLeft.takeIf { it in punctuation } ?: ",")
+                    .putString("nativePunctRight", punctRight.takeIf { it in punctuation } ?: ".")
+                    .putString("nativeTranslatorFrom", activeLanguage)
+                    .putString("nativeTranslatorTo", target.takeIf { it in setOf("en", "ru", "uk") && it != activeLanguage } ?: if (activeLanguage == "uk") "ru" else "en")
+                    .apply()
+            } catch (_: Exception) {
+                // Invalid or partially-written legacy settings must not break the IME.
+            }
+        }
+
+        @JavascriptInterface
         fun setLanguage(language: String) {
             ensureDictionaryLoaded(language)
         }
