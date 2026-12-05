@@ -58,6 +58,7 @@ class KeyboardService : InputMethodService() {
     private var hasSelection = false
     private var translator: Translator? = null
     private var translatorPair = ""
+    private var nativeTranslationRunnable: Runnable? = null
     private var translationGeneration = 0
     private var keyboardBaseHeightDp = 292
 
@@ -423,6 +424,79 @@ class KeyboardService : InputMethodService() {
         js("autoCaps($caps)")
     }
 
+    private fun scheduleNativeTranslation(text: String, from: String, to: String) {
+        nativeTranslationRunnable?.let { main.removeCallbacks(it) }
+        val generation = ++translationGeneration
+        val task = Runnable { translateNative(generation, text, from, to) }
+        nativeTranslationRunnable = task
+        main.postDelayed(task, 300L)
+    }
+
+    private fun translateNative(generation: Int, text: String, from: String, to: String) {
+        val view = nativeKeyboard ?: return
+        if (generation != translationGeneration) return
+        if (text.isBlank()) {
+            view.setTranslationResult("", "ready")
+            return
+        }
+        if (text.length > 5000) {
+            view.setTranslationResult("", "error")
+            return
+        }
+        val source = TranslateLanguage.fromLanguageTag(from)
+        val target = TranslateLanguage.fromLanguageTag(to)
+        if (source == null || target == null) {
+            view.setTranslationResult("", "error")
+            return
+        }
+        if (source == target) {
+            view.setTranslationResult(text, "ready")
+            return
+        }
+        val pair = "$source-$target"
+        if (pair != translatorPair || translator == null) {
+            translatorGenerationClose()
+            translator = Translation.getClient(
+                TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
+            )
+            translatorPair = pair
+        }
+        val activeTranslator = translator ?: run { view.setTranslationResult("", "error"); return }
+        view.setTranslationResult("", "load")
+        try {
+            activeTranslator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+                .addOnSuccessListener {
+                    if (generation != translationGeneration || activeTranslator !== translator) return@addOnSuccessListener
+                    view.setTranslationResult("", "translate")
+                    activeTranslator.translate(text)
+                        .addOnSuccessListener { translated ->
+                            if (generation == translationGeneration && activeTranslator === translator) {
+                                view.setTranslationResult(translated, "ready")
+                            }
+                        }
+                        .addOnFailureListener {
+                            if (generation == translationGeneration && activeTranslator === translator) {
+                                view.setTranslationResult("", "error")
+                            }
+                        }
+                }
+                .addOnFailureListener {
+                    if (generation == translationGeneration && activeTranslator === translator) {
+                        view.setTranslationResult("", "offline")
+                    }
+                }
+        } catch (_: Exception) {
+            if (generation == translationGeneration && activeTranslator === translator) {
+                view.setTranslationResult("", "error")
+            }
+        }
+    }
+
+    private fun translatorGenerationClose() {
+        translator?.close()
+        translator = null
+        translatorPair = ""
+    }
     private fun loadNativeEmojiRecents(): List<String> = runCatching {
         val array = JSONArray(prefs.getString("nativeRecentEmojis", "[]") ?: "[]")
         (0 until array.length()).map { array.optString(it) }.filter { it.isNotBlank() }.take(30)
