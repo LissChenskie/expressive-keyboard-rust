@@ -369,7 +369,8 @@ class KeyboardService : InputMethodService() {
                 }
 
                 val generation = translationGeneration
-                val activeTranslator = translator ?: run {
+                val activeTranslator = translator
+                if (activeTranslator == null) {
                     js("onTrStatus($id, 'error')")
                     return@post
                 }
