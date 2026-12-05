@@ -187,7 +187,8 @@ class KeyboardService : InputMethodService() {
             override fun onSuggestion(word: String) { Bridge().acceptSuggestion(word) }
             override fun onLanguageSwitch(direction: Int) {
                 val enabled = try {
-                    val saved = JSONArray(prefs.getString("nativeEnabledLanguages", "[\\"uk\\",\\"ru\\",\\"en\\"]"))
+                    val saved = prefs.getString("nativeEnabledLanguages", null)?.let { JSONArray(it) }
+                        ?: JSONArray().put("uk").put("ru").put("en")
                     (0 until saved.length()).map { saved.optString(it) }.filter { it in setOf("uk", "ru", "en") }
                 } catch (_: Exception) { listOf("uk", "ru", "en") }
                 val next = RustCore.nextLanguage(view.languageCode, enabled, direction)
