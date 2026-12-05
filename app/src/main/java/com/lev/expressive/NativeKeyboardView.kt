@@ -813,7 +813,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun bottomRow(): List<KeySpec> {
-        if (keyboardSettings.t9Mode && layer == 0 && !privacyMode) {
+        if (t9InputActive && layer == 0) {
             return listOf(
                 KeySpec("layer:1", "*", 1f, KeySpec.Type.FUNCTION),
                 KeySpec("t9:0", "0", 2f, KeySpec.Type.SPACE, languageName(languageCode)),
