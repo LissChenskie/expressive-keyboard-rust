@@ -100,6 +100,9 @@ svg{width:22px;height:22px;display:block}
 .trout{font-size:15px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   min-height:19px;animation:fade .3s}
 .trout small{font-weight:500;opacity:.6;font-size:12px;color:var(--keyText)}
+.tr-attribution{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:14px;font-size:10px;line-height:1.2;color:var(--keyText);opacity:.62}
+.tr-attribution a{color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.tr-attribution span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-matte .trbox,.st-matte .trl div,.st-matte .trsrc,.st-matte .trx,
 .st-glass .trbox,.st-glass .trl div,.st-glass .trsrc,.st-glass .trx{
   background:color-mix(in srgb,var(--key) 45%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
@@ -357,7 +360,7 @@ body:not(.hasbg).st-glass #bg{background-image:
 <div id="top">
   <div class="ib" id="clipBtn"></div>
   <div class="ib" id="emoBtn"></div>
-  <div class="ib" id="trBtn" aria-label="Переводчик"></div>
+  <div class="ib" id="trBtn" aria-label="Translate with Google" title="Translate with Google"></div>
   <div class="sb" id="setBtn"></div>
   <div class="ib hidden suggest-close" id="suggestClose" aria-label="Скрыть автоподбор">&lt;</div>
   <div class="chip hidden" id="chip"><span id="chipText"></span></div>
@@ -373,6 +376,10 @@ body:not(.hasbg).st-glass #bg{background-image:
   <div class="trbox" id="trBox">
     <div class="trin" id="trIn"></div>
     <div class="trout" id="trOut"></div>
+    <div class="tr-attribution hidden" id="trAttribution">
+      <a href="https://translate.google.com" target="_blank" rel="noopener">Powered by Google Translate</a>
+      <span>Автоматический перевод может быть неточным</span>
+    </div>
   </div>
 </div>
 
@@ -1146,6 +1153,8 @@ function renderTrIn() {
 
 function renderTrOut() {
   const output = $('trOut');
+  const hasResult = !!(tr.out && tr.buf.trim() && tr.outFor === tr.buf);
+  $('trAttribution').classList.toggle('hidden', !hasResult);
   if (tr.status === 'load') {
     output.innerHTML = '<small>Загружаю модель языка… При первой загрузке нужен интернет</small>';
   } else if (tr.status === 'translate') {
