@@ -27,6 +27,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // Separate APKs per Android ABI; each package contains only its matching Rust library.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+    // Store native libraries compressed in the APK to reduce install/download size.
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
 
