@@ -1,0 +1,512 @@
+package com.lev.expressive
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Canvas-backed native keyboard surface.
+ *
+ * Kept behind the explicit preview preference until the remaining panels
+ * (clipboard, emoji, translator and settings) reach feature parity.
+ */
+internal class NativeKeyboardView(context: Context) : View(context) {
+    interface Listener {
+        fun onText(text: String)
+        fun onBackspace()
+        fun onSpace()
+        fun onEnter()
+        fun onSuggestion(word: String)
+        fun onLanguageSwitch(direction: Int)
+        fun onMoveCursor(direction: Int, steps: Int)
+        fun onPunctuationChanged(side: String, value: String)
+        fun onToolbarAction(action: String)
+    }
+
+    private data class KeySpec(
+        val id: String,
+        val label: String,
+        val weight: Float = 1f,
+        val type: Type = Type.NORMAL,
+        val secondary: String? = null
+    ) {
+        enum class Type { NORMAL, FUNCTION, ACCENT, SPACE, SPACER }
+    }
+
+    private data class Hit(val id: String, val rect: RectF, val kind: String = "key")
+
+    var listener: Listener? = null
+    var languageCode: String = "uk"
+        set(value) { field = value; invalidate() }
+    var shifted: Boolean = false
+        private set
+    var capsLocked: Boolean = false
+        private set
+    var suggestions: List<String> = emptyList()
+        set(value) { field = value.take(3); invalidate() }
+    var showSuggestions: Boolean = false
+        set(value) { field = value; invalidate() }
+    var enterLabel: String = "↵"
+        set(value) { field = value; invalidate() }
+    var punctuationLeft: String = ","
+        set(value) { field = value; invalidate() }
+    var punctuationRight: String = "."
+        set(value) { field = value; invalidate() }
+
+    private var layer = 0 // 0 letters, 1 symbols, 2 extra symbols
+    private var downId: String? = null
+    private var downKind = "key"
+    private var downX = 0f
+    private var downY = 0f
+    private var lastX = 0f
+    private var lastCursorX = 0f
+    private var cursorMode = false
+    private var languageSwipeHandled = false
+    private var longPressHandled = false
+    private var popupSide: String? = null
+    private var popupOptions: List<String> = emptyList()
+    private var popupRects: List<RectF> = emptyList()
+    private var hits: List<Hit> = emptyList()
+    private var topHits: List<Hit> = emptyList()
+    private var pressedRect: RectF? = null
+    private var repeatBackspace = false
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val longPress = Runnable { handleLongPress() }
+    private val repeatDelete = object : Runnable {
+        override fun run() {
+            if (downId != "bksp" || !repeatBackspace) return
+            listener?.onBackspace()
+            handler.postDelayed(this, 55L)
+        }
+    }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        textAlign = Paint.Align.CENTER
+    }
+
+    private val density = resources.displayMetrics.density
+    private val gap = 5f * density
+    private val radius = 10f * density
+    private val punctuation = listOf(",", ".", "?", "!", ";", ":", "…", "—", "-", "(", ")", "[", "]", "<", ">", "\"", "'", "@", "#", "$", "%", "&", "/")
+
+    init {
+        isFocusable = true
+        isClickable = true
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        contentDescription = "PRIMM native keyboard preview"
+    }
+
+    fun setShiftState(value: Boolean, locked: Boolean = false) {
+        shifted = value
+        capsLocked = locked
+        invalidate()
+    }
+
+    fun setLayer(value: Int) {
+        layer = value.coerceIn(0, 2)
+        invalidate()
+    }
+
+    fun getLayer(): Int = layer
+
+    fun setLanguage(value: String) {
+        if (value in listOf("en", "ru", "uk")) languageCode = value
+    }
+
+    private fun color(name: String): Int {
+        val dark = (resources.configuration.uiMode and 0x30) == 0x20
+        return when (name) {
+            "bg" -> if (dark) 0xFF141218.toInt() else 0xFFF3EDF7.toInt()
+            "key" -> if (dark) 0xFF2B2930.toInt() else 0xFFFFFBFE.toInt()
+            "text" -> if (dark) 0xFFE6E0E9.toInt() else 0xFF1D1B20.toInt()
+            "function" -> if (dark) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt()
+            "functionText" -> if (dark) 0xFFE8DEF8.toInt() else 0xFF1D192B.toInt()
+            "accent" -> if (dark) 0xFFD0BCFF.toInt() else 0xFF6750A4.toInt()
+            "accentText" -> if (dark) 0xFF381E72.toInt() else 0xFFFFFFFF.toInt()
+            "pressed" -> if (dark) 0xFF4F378B.toInt() else 0xFFD0BCFF.toInt()
+            else -> 0xFFFFFFFF.toInt()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(color("bg"))
+        val pad = 5f * density
+        val topHeight = 40f * density
+        drawToolbar(canvas, pad, pad, width - pad, pad + topHeight)
+        val rowsTop = pad + topHeight + 7f * density
+        val bottom = height - 7f * density
+        val rowGap = 7f * density
+        val rowHeight = max(1f, (bottom - rowsTop - rowGap * 3f) / 4f)
+        val generated = mutableListOf<Hit>()
+        for (row in 0..3) {
+            val y = rowsTop + row * (rowHeight + rowGap)
+            drawKeyboardRow(canvas, row, y, rowHeight, generated)
+        }
+        hits = generated
+        if (popupSide != null) drawPopup(canvas)
+    }
+
+    private fun drawToolbar(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val h = bottom - top
+        val items = if (showSuggestions && suggestions.isNotEmpty()) {
+            suggestions.mapIndexed { index, value -> Triple("suggest:$index", value, if (index == 0) "suggestBest" else "suggest") }
+        } else {
+            listOf(
+                Triple("toolbar:clipboard", "▤", "toolbar"),
+                Triple("toolbar:emoji", "☺", "toolbar"),
+                Triple("toolbar:translate", "文", "toolbar"),
+                Triple("toolbar:settings", "⚙", "toolbar")
+            )
+        }
+        val gapTop = 5f * density
+        val result = mutableListOf<Hit>()
+        val itemGap = 5f * density
+        val itemWidth = (right - left - itemGap * (items.size - 1)) / items.size
+        items.forEachIndexed { index, item ->
+            val x = left + index * (itemWidth + itemGap)
+            val rect = RectF(x, top, x + itemWidth, bottom)
+            val fill = when (item.third) {
+                "suggestBest" -> color("accent")
+                "suggest" -> color("function")
+                else -> color("function")
+            }
+            drawKey(canvas, rect, item.second, fill,
+                if (item.third == "suggestBest") color("accentText") else color("functionText"),
+                if (item.third.startsWith("suggest")) 13f else 17f,
+                item.id == downId && downKind == "toolbar")
+            result.add(Hit(item.id, rect, "toolbar"))
+        }
+        topHits = result
+    }
+
+    private fun drawKeyboardRow(canvas: Canvas, row: Int, y: Float, rowHeight: Float, out: MutableList<Hit>) {
+        val pad = 5f * density
+        val fullWidth = width - pad * 2f
+        val specs = when {
+            layer == 0 -> letterRow(row)
+            else -> symbolRow(row)
+        }
+        val totalGap = gap * (specs.size - 1).coerceAtLeast(0)
+        val totalWeight = specs.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1f)
+        var x = pad
+        specs.forEach { key ->
+            val w = if (key.type == KeySpec.Type.SPACER) fullWidth * key.weight / totalWeight
+                    else (fullWidth - totalGap) * key.weight / totalWeight
+            val rect = RectF(x, y, x + w, y + rowHeight)
+            if (key.type != KeySpec.Type.SPACER) {
+                val fill = when {
+                    key.type == KeySpec.Type.ACCENT -> color("accent")
+                    key.type == KeySpec.Type.FUNCTION || key.type == KeySpec.Type.SPACE -> color("function")
+                    else -> color("key")
+                }
+                val text = when {
+                    key.type == KeySpec.Type.ACCENT -> color("accentText")
+                    key.type == KeySpec.Type.FUNCTION || key.type == KeySpec.Type.SPACE -> color("functionText")
+                    else -> color("text")
+                }
+                val display = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
+                val isPressed = key.id == downId && downKind == "key"
+                drawKey(canvas, rect, display, fill, text, keyFontSize(key), isPressed)
+                if (key.secondary != null && !shifted && row == 0) {
+                    paint.color = text
+                    paint.alpha = 145
+                    paint.textSize = 10f * density
+                    canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
+                    paint.alpha = 255
+                }
+                out.add(Hit(key.id, rect))
+            }
+            x += w + gap
+        }
+    }
+
+    private fun keyFontSize(key: KeySpec): Float = when (key.type) {
+        KeySpec.Type.SPACE -> 11f
+        KeySpec.Type.FUNCTION -> 14f
+        else -> 22f
+    }
+
+    private fun letterRow(row: Int): List<KeySpec> {
+        val rows = when (languageCode) {
+            "ru" -> listOf("йцукенгшщзх", "фывапролджэ", "ячсмитьбю")
+            "uk" -> listOf("йцукенгшщзхї", "фівапролджє", "ячсмитьбюґ")
+            else -> listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+        }
+        val chars = rows[row]
+        val result = mutableListOf<KeySpec>()
+        if (row == 2) result.add(KeySpec("shift", "⇧", 1.5f, KeySpec.Type.FUNCTION))
+        if (row == 1 && languageCode == "en") result.add(KeySpec("gap:left", "", 0.5f, KeySpec.Type.SPACER))
+        chars.forEachIndexed { index, ch ->
+            val number = if (row == 0) if (index == 9) "0" else (index + 1).toString() else null
+            val alt = if (languageCode == "ru") when (ch) { 'е' -> "ё"; 'ь' -> "ъ"; else -> null } else null
+            result.add(KeySpec("letter:$ch", ch.toString(), 1f, KeySpec.Type.NORMAL, alt ?: number))
+        }
+        if (row == 1 && languageCode == "en") result.add(KeySpec("gap:right", "", 0.5f, KeySpec.Type.SPACER))
+        if (row == 2) result.add(KeySpec("bksp", "⌫", 1.5f, KeySpec.Type.FUNCTION))
+        return result
+    }
+
+    private fun symbolRow(row: Int): List<KeySpec> {
+        val rows = if (layer == 1) {
+            listOf("1234567890", "@#$_&-+()/", "*\"':;!?")
+        } else {
+            listOf("~`|•√π÷×¶∆", "£€¥^°={}\\", "%©®™✓[]")
+        }
+        val result = mutableListOf<KeySpec>()
+        if (row == 2) result.add(KeySpec(if (layer == 1) "layer:2" else "layer:1", if (layer == 1) "=\\<" else "?123", 1.5f, KeySpec.Type.FUNCTION))
+        rows[row].forEach { ch -> result.add(KeySpec("symbol:$ch", ch.toString())) }
+        if (row == 2) result.add(KeySpec("bksp", "⌫", 1.5f, KeySpec.Type.FUNCTION))
+        return result
+    }
+
+    private fun bottomRow(): List<KeySpec> = listOf(
+        KeySpec(if (layer == 0) "layer:1" else "layer:0", if (layer == 0) "?123" else "АБВ", 1.5f, KeySpec.Type.FUNCTION),
+        KeySpec("punct:left", punctuationLeft, 0.9f, KeySpec.Type.FUNCTION),
+        KeySpec("space", languageName(languageCode), 4.6f, KeySpec.Type.SPACE),
+        KeySpec("punct:right", punctuationRight, 0.9f, KeySpec.Type.FUNCTION),
+        KeySpec("enter", enterLabel, 1.5f, KeySpec.Type.ACCENT)
+    )
+
+    private fun languageName(code: String): String = when (code) {
+        "ru" -> "Русский"
+        "uk" -> "Українська"
+        else -> "English"
+    }
+
+    private fun drawKey(canvas: Canvas, rect: RectF, label: String, fill: Int, textColor: Int, textSize: Float, pressed: Boolean) {
+        val r = if (label.length > 10) 10f * density else radius
+        paint.color = if (pressed) color("pressed") else fill
+        paint.style = Paint.Style.FILL
+        canvas.drawRoundRect(rect, r, r, paint)
+        paint.color = textColor
+        paint.textSize = textSize * density
+        paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+        val text = if (label.length > 13) label.take(12) else label
+        canvas.drawText(text, rect.centerX(), baseline, paint)
+    }
+
+    private fun rowSpecs(row: Int): List<KeySpec> =
+        if (row == 3) bottomRow() else if (layer == 0) letterRow(row) else symbolRow(row)
+
+    // The bottom row is drawn after all three character rows.
+    private fun drawKeyboardRow(canvas: Canvas, row: Int, y: Float, rowHeight: Float, out: MutableList<Hit>, ignored: Unit = Unit) {
+        val specs = rowSpecs(row)
+        val pad = 5f * density
+        val fullWidth = width - pad * 2f
+        val totalGap = gap * (specs.size - 1).coerceAtLeast(0)
+        val totalWeight = specs.sumOf { it.weight.toDouble() }.toFloat().coerceAtLeast(1f)
+        var x = pad
+        specs.forEach { key ->
+            val w = (fullWidth - totalGap) * key.weight / totalWeight
+            val rect = RectF(x, y, x + w, y + rowHeight)
+            val fill = when (key.type) {
+                KeySpec.Type.ACCENT -> color("accent")
+                KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("function")
+                KeySpec.Type.NORMAL -> color("key")
+                KeySpec.Type.SPACER -> color("bg")
+            }
+            val textColor = when (key.type) {
+                KeySpec.Type.ACCENT -> color("accentText")
+                KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("functionText")
+                else -> color("text")
+            }
+            if (key.type != KeySpec.Type.SPACER) {
+                val label = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
+                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId)
+                if (key.secondary != null && row == 0) {
+                    paint.color = textColor
+                    paint.alpha = 145
+                    paint.textSize = 10f * density
+                    canvas.drawText(key.secondary, rect.right - 7f * density, rect.top + 11f * density, paint)
+                    paint.alpha = 255
+                }
+                out.add(Hit(key.id, rect))
+            }
+            x += w + gap
+        }
+    }
+
+    private fun drawPopup(canvas: Canvas) {
+        val anchor = hits.firstOrNull { it.id == downId }?.rect ?: return
+        val cell = 34f * density
+        val rowGap = 4f * density
+        val cols = if (popupOptions.size <= 6) popupOptions.size else 6
+        val rows = (popupOptions.size + cols - 1) / cols
+        val popupWidth = cols * cell + (cols - 1) * rowGap + 12f * density
+        val popupHeight = rows * cell + (rows - 1) * rowGap + 12f * density
+        val left = (anchor.centerX() - popupWidth / 2f).coerceIn(3f * density, width - popupWidth - 3f * density)
+        val top = (anchor.top - popupHeight - 5f * density).coerceAtLeast(3f * density)
+        val box = RectF(left, top, left + popupWidth, top + popupHeight)
+        paint.color = color("function")
+        canvas.drawRoundRect(box, 16f * density, 16f * density, paint)
+        popupRects = popupOptions.mapIndexed { index, option ->
+            val col = index % cols
+            val row = index / cols
+            val x = left + 6f * density + col * (cell + rowGap)
+            val y = top + 6f * density + row * (cell + rowGap)
+            val rect = RectF(x, y, x + cell, y + cell)
+            val selected = option == (if (popupSide == "left") punctuationLeft else punctuationRight) &&
+                popupSide?.startsWith("punct:") == true
+            paint.color = if (selected) color("accent") else color("key")
+            canvas.drawRoundRect(rect, 9f * density, 9f * density, paint)
+            paint.color = if (selected) color("accentText") else color("text")
+            paint.textSize = 18f * density
+            val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
+            canvas.drawText(option, rect.centerX(), baseline, paint)
+            rect
+        }
+    }
+
+    private fun handleLongPress() {
+        val id = downId ?: return
+        if (id.startsWith("punct:")) {
+            popupSide = id
+            popupOptions = punctuation
+        } else if (id.startsWith("letter:")) {
+            val ch = id.removePrefix("letter:")
+            val alt = if (languageCode == "ru") when (ch) { "е" -> "ё"; "ь" -> "ъ"; else -> null } else null
+            val index = "qwertyuiopйцукенгшщзхї".indexOf(ch.first())
+            popupOptions = if (alt != null) listOf(ch, alt) else if (index in 0..9) listOf(ch, (if (index == 9) "0" else (index + 1).toString())) else emptyList()
+            popupSide = if (popupOptions.isNotEmpty()) "letter" else null
+        }
+        if (popupSide != null) {
+            longPressHandled = true
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            invalidate()
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                lastX = event.x
+                lastCursorX = event.x
+                languageSwipeHandled = false
+                cursorMode = false
+                longPressHandled = false
+                popupSide = null
+                val topHit = topHits.firstOrNull { it.rect.contains(event.x, event.y) }
+                val keyHit = hits.firstOrNull { it.rect.contains(event.x, event.y) }
+                downKind = if (topHit != null) "toolbar" else "key"
+                downId = topHit?.id ?: keyHit?.id
+                pressedRect = topHit?.rect ?: keyHit?.rect
+                if (downId == null) return true
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                if (downId == "bksp") {
+                    listener?.onBackspace()
+                    handler.postDelayed({
+                        if (downId == "bksp") {
+                            repeatBackspace = true
+                            handler.post(repeatDelete)
+                        }
+                    }, 420L)
+                } else if (downId?.startsWith("punct:") == true || downId?.startsWith("letter:") == true) {
+                    handler.postDelayed(longPress, 420L)
+                } else if (downId == "space") {
+                    handler.postDelayed({
+                        if (downId == "space" && !languageSwipeHandled) cursorMode = true
+                    }, 360L)
+                }
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - downX
+                if (downId == "space") {
+                    if (cursorMode && !languageSwipeHandled) {
+                        val delta = event.x - lastCursorX
+                        val step = 18f * density
+                        if (kotlin.math.abs(delta) >= step) {
+                            val steps = (kotlin.math.abs(delta) / step).toInt().coerceAtMost(8)
+                            listener?.onMoveCursor(if (delta < 0) -1 else 1, steps)
+                            lastCursorX = event.x
+                        }
+                    } else if (kotlin.math.abs(dx) > 30f * density) {
+                        languageSwipeHandled = true
+                    }
+                }
+                lastX = event.x
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPress)
+                handler.removeCallbacks(repeatDelete)
+                repeatBackspace = false
+                val id = downId
+                val kind = downKind
+                val wasPopup = popupSide != null && longPressHandled
+                if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    if (wasPopup) {
+                        val selected = popupRects.indexOfFirst { it.contains(event.x, event.y) }
+                        if (selected >= 0) {
+                            val value = popupOptions[selected]
+                            val side = popupSide
+                            when {
+                                side == "letter" -> listener?.onText(value)
+                                side?.startsWith("punct:") == true -> listener?.onPunctuationChanged(side.removePrefix("punct:"), value)
+                            }
+                        }
+                    } else if (kind == "toolbar" && id != null) {
+                        if (id.startsWith("suggest:")) {
+                            val index = id.substringAfter(":").toIntOrNull() ?: -1
+                            suggestions.getOrNull(index)?.let { listener?.onSuggestion(it) }
+                        } else {
+                            listener?.onToolbarAction(id.substringAfter(":"))
+                        }
+                    } else if (id == "space" && !languageSwipeHandled && !cursorMode) {
+                        listener?.onSpace()
+                    } else if (id == "space" && languageSwipeHandled) {
+                        listener?.onLanguageSwitch(if (event.x < downX) 1 else -1)
+                    } else if (id != null && !longPressHandled && id != "bksp") {
+                        activate(id)
+                    }
+                }
+                downId = null
+                pressedRect = null
+                popupSide = null
+                popupOptions = emptyList()
+                popupRects = emptyList()
+                invalidate()
+                return true
+            }
+        }
+        return true
+    }
+
+    private fun activate(id: String) {
+        when {
+            id.startsWith("letter:") -> {
+                val ch = id.removePrefix("letter:")
+                listener?.onText(if (shifted) ch.uppercase() else ch)
+                if (shifted && !capsLocked) setShiftState(false)
+            }
+            id.startsWith("symbol:") -> listener?.onText(id.removePrefix("symbol:"))
+            id.startsWith("punct:") -> listener?.onText(if (id.endsWith("left")) punctuationLeft else punctuationRight)
+            id.startsWith("layer:") -> setLayer(id.substringAfter(":").toIntOrNull() ?: 0)
+            id == "shift" -> {
+                val newLocked = !shifted || capsLocked.not() && shifted
+                setShiftState(!shifted || !capsLocked, newLocked && shifted)
+            }
+            id == "bksp" -> Unit
+            id == "space" -> listener?.onSpace()
+            id == "enter" -> listener?.onEnter()
+            else -> Unit
+        }
+    }
+}
