@@ -445,6 +445,7 @@ const ENTER = {
 const LAYOUTS = {
   en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
   ru: ['йцукенгшщзх', 'фывапролджэ', 'ячсмитьбю'],
+  uk: ['йцукенгшщзх', 'фівапролджє', 'ячсмитьбю'],
 };
 const SYM  = ['1234567890', '@#$_&-+()/', '*"\':;!?'];
 const SYM2 = ['~`|•√π÷×¶∆', '£€¥^°={}\\', '%©®™✓[]'];
@@ -453,7 +454,7 @@ const ALT  = { 'е': 'ё', 'ь': 'ъ' };   // долгое нажатие
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let lang = store('lang') || 'en';
+let lang = store('lang') || 'uk';
 let layer = 'abc';          // abc | sym | sym2
 let shift = 0;              // 0 выкл, 1 одна буква, 2 caps lock
 let lastShift = 0;
@@ -487,7 +488,7 @@ function render() {
     }
     if (i === 1 && pad) h += '<div class="half"></div>';
     for (const c of r) {
-      const alt = ALT[c];
+      const alt = lang === 'ru' ? ALT[c] : null;
       h += key(c, esc(c) + (alt ? `<i>${esc(alt)}</i>` : ''), 'ch', alt ? `data-alt="${esc(alt)}"` : '');
     }
     if (i === 1 && pad) h += '<div class="half"></div>';
@@ -499,7 +500,7 @@ function render() {
      + key(layer === 'abc' ? 'sym' : 'abc', layer === 'abc' ? '?123' : abcLabel, 'fn w15')
      + key('lang', ICON.globe, 'fn', 'data-long="ime"')
      + key(',', ',', 'ch')
-     + key('space', `<span>${lang === 'ru' ? 'Русский' : 'English'}</span>`, 'space')
+     + key('space', `<span>${lang === 'ru' ? 'Русский' : lang === 'uk' ? 'Українська' : 'English'}</span>`, 'space')
      + key('.', '.', 'ch', 'data-pop="punct"')
      + key('enter', ENTER[enterKind] || ENTER.enter, 'enter w15')
      + '</div>';
@@ -605,7 +606,7 @@ function matchCase(src, w) {
 }
 function computeSug(word) {
   const lw = word.toLowerCase().replace(/ё/g, 'е');
-  const L = /[а-я]/.test(lw) ? 'ru' : /[a-z]/.test(lw) ? 'en' : null;
+  const L = /[іїєґ]/i.test(lw) ? null : /[а-я]/.test(lw) ? 'ru' : /[a-z]/.test(lw) ? 'en' : null;
   if (!L || typeof DICT === 'undefined') return { list: [], fix: null };
   const D = dict(L), r = D.rank.get(lw);
   let valid = r !== undefined;
@@ -694,7 +695,7 @@ function smartBackspace() {
 // =====================================================================
 // переводчик: пишешь внутри клавиатуры, перевод вставляется в приложение
 // =====================================================================
-const LANGS = [['en', 'English'], ['ru', 'Русский'], ['th', 'ไทย'], ['es', 'Español'], ['de', 'Deutsch'],
+const LANGS = [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська'], ['th', 'ไทย'], ['es', 'Español'], ['de', 'Deutsch'],
   ['fr', 'Français'], ['it', 'Italiano'], ['tr', 'Türkçe'], ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어']];
 const trBtn = $('trBtn');
 trBtn.innerHTML = S('<path d="M3 5h10M8 3v2M5 5c.6 3 2.6 5.6 5.5 7M11 5c-.8 3.4-3.2 6.2-7 7.6"/><path d="M12.5 21l4.25-10L21 21M14 17.5h5.5"/>', true);
@@ -952,7 +953,7 @@ function press(k) {
     case 'sym2': layer = 'sym2'; render(); break;
     case 'abc': layer = 'abc'; render(); break;
     case 'lang':
-      lang = lang === 'en' ? 'ru' : 'en'; store('lang', lang); render();
+      lang = ({ en: 'ru', ru: 'uk', uk: 'en' })[lang] || 'uk'; store('lang', lang); render();
       if (tr.on) { if (tr.to === lang) tr.to = lang === 'ru' ? 'en' : 'ru'; renderTr(); }
       break;
     case 'space': pressSpace(); break;
