@@ -73,6 +73,22 @@ world 90"#,
         assert_eq!(result.fix.as_deref(), Some("I'M"));
         assert_eq!(result.list[0], "I'M");
     }
+
+    #[test]
+    fn english_short_forms_are_preloaded_as_safe_completions() {
+        let (words, ranks) = build_autocomplete_index("", "en");
+        let result = compute_word_suggestions("don", "en", &words, &ranks);
+        assert_eq!(result.list, vec!["don", "don't"]);
+        let contraction = compute_word_suggestions("don't", "en", &words, &ranks);
+        assert_eq!(contraction.fix, None);
+    }
+
+    #[test]
+    fn common_russian_slang_is_not_autocorrected() {
+        let result = compute_word_suggestions("щас", "ru", &[], &HashMap::new());
+        assert_eq!(result.fix, None);
+        assert_eq!(result.list, vec!["щас"]);
+    }
 }
 
 
@@ -105,13 +121,29 @@ fn normalize_word(word: &str) -> String {
 }
 
 fn is_dictionary_word(word: &str) -> bool {
-    !word.is_empty() && word.chars().all(char::is_alphabetic)
+    !word.is_empty()
+        && word.chars().all(|ch| ch.is_alphabetic() || ch == '\'' || ch == '’')
 }
 
-fn build_autocomplete_index(contents: &str) -> (Vec<String>, HashMap<String, usize>) {
+const EN_SHORT_WORDS: &str = "don't i'm it's can't that's you're i'll didn't what's let's i've doesn't isn't we're there's won't he's they're she's wasn't couldn't wouldn't haven't you'll aren't i'd shouldn't you've we'll who's here's weren't we've they'll hasn't ain't you'd where's how's he'll she'll they've they'd we'd y'all";
+
+fn build_autocomplete_index(contents: &str, language: &str) -> (Vec<String>, HashMap<String, usize>) {
     let mut words = Vec::new();
     let mut ranks = HashMap::new();
     let mut seen = HashSet::new();
+
+    // The original keyboard puts common English contractions before the main
+    // frequency list so they are available as both completions and safe words.
+    if language == "en" {
+        for word in EN_SHORT_WORDS.split_whitespace() {
+            let word = word.to_owned();
+            let normalized = normalize_word(&word);
+            if seen.insert(normalized.clone()) {
+                ranks.insert(normalized, words.len());
+                words.push(word);
+            }
+        }
+    }
 
     for line in contents.lines() {
         let Some(word) = line.split_whitespace().next() else { continue };
@@ -297,7 +329,7 @@ fn compute_word_suggestions(
     }
 
     let rank = ranks.get(&normalized).copied();
-    let mut valid = rank.is_some();
+    let mut valid = rank.is_some() || is_safe_slang(&normalized, language);
 
     // Prefix completions stay in the source dictionary's frequency order.
     let mut completions = Vec::with_capacity(3);
@@ -449,7 +481,7 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_loadDictionaryNative(
 
         let contents = fs::read_to_string(&path)?;
         let t9_index = build_t9_index(&contents, &language);
-        let (words, ranks) = build_autocomplete_index(&contents);
+        let (words, ranks) = build_autocomplete_index(&contents, &language);
         let mut active = dictionary_slot()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
