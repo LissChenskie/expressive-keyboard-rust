@@ -9,16 +9,10 @@ internal object RustCore {
         System.loadLibrary("expressive_core")
     }.isSuccess
 
-    private external fun rankCandidatesNative(input: String, candidatesJson: String): String
     private external fun loadDictionaryNative(language: String, path: String): Boolean
     private external fun suggestNative(input: String, language: String): String
     private external fun correctNative(input: String, language: String): String
     private external fun t9SuggestionsNative(sequence: String, language: String): String
-
-    fun rankCandidates(input: String, candidatesJson: String): String {
-        if (!loaded) return "[]"
-        return runCatching { rankCandidatesNative(input, candidatesJson) }.getOrDefault("[]")
-    }
 
     fun loadDictionary(language: String, path: String): Boolean {
         if (!loaded) return false
