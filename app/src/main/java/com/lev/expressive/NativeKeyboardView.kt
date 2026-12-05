@@ -197,7 +197,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         panel = if (visible) "translator" else "keyboard"
         if (visible) {
             translatorFrom = languageCode
-            if (translatorTo == translatorFrom) translatorTo = otherLanguage(translatorFrom)
+            if (translatorTo == translatorFrom) translatorTo = nextOtherLanguage(translatorTo, translatorFrom)
         }
         listener?.onTranslatorVisibilityChanged(visible)
         invalidate()
@@ -217,10 +217,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         }
     }
 
-    private fun otherLanguage(code: String): String = when (code) {
-        "uk" -> "ru"
-        "ru" -> "en"
-        else -> "ru"
+    private fun nextOtherLanguage(current: String, excluded: String): String {
+        val choices = listOf("en", "ru", "uk").filter { it != excluded }
+        val index = choices.indexOf(current)
+        return choices[(index + 1).mod(choices.size)]
     }
 
     private fun notifyTranslatorChanged() {
@@ -1052,13 +1052,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                                 items.getOrNull(index)?.let { listener?.onEmojiSelected(it) }
                             }
                             id == "translator:from" -> {
-                                translatorFrom = otherLanguage(translatorFrom)
-                                if (translatorFrom == translatorTo) translatorTo = otherLanguage(translatorFrom)
+                                translatorFrom = nextOtherLanguage(translatorFrom, translatorTo)
                                 notifyTranslatorLanguagesChanged()
                             }
                             id == "translator:to" -> {
-                                translatorTo = otherLanguage(translatorTo)
-                                if (translatorTo == translatorFrom) translatorTo = otherLanguage(translatorTo)
+                                translatorTo = nextOtherLanguage(translatorTo, translatorFrom)
                                 notifyTranslatorLanguagesChanged()
                             }
                             id == "translator:swap" -> {
