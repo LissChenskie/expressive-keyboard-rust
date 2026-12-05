@@ -450,6 +450,7 @@ if (!PUNCTUATION.includes(punctRight)) punctRight = '.';
 let t9Sequence = '';
 let t9Candidates = [];
 let privacyMode = false;
+let noFixWord = '';
 let layer = 'abc';          // abc | sym | sym2
 let shift = 0;              // 0 выкл, 1 одна буква, 2 caps lock
 let lastShift = 0;
@@ -926,6 +927,8 @@ function onSuggestionsResult(requestId, language, raw) {
   if (requestId !== suggestionsRequestId || language !== lang || privacyMode || cfg.t9Mode) return;
   let payload = null;
   try { payload = JSON.parse(raw || '{}'); } catch (e) {}
+  const typedWord = payload && !Array.isArray(payload) ? String(payload.input || '') : '';
+  if (noFixWord && typedWord.toLowerCase() !== noFixWord) noFixWord = '';
   const words = Array.isArray(payload) ? payload.map(item => typeof item === 'string' ? item : item.word)
     : (payload && Array.isArray(payload.list) ? payload.list : []);
   if (!words.length) {
@@ -934,7 +937,7 @@ function onSuggestionsResult(requestId, language, raw) {
     return;
   }
   // Rust sends the same best correction used by the Space-key autocorrect path.
-  const bestFix = cfg.suggestions && cfg.autocorrect && payload && !Array.isArray(payload) ? payload.fix : null;
+  const bestFix = cfg.suggestions && cfg.autocorrect && typedWord.toLowerCase() !== noFixWord && payload && !Array.isArray(payload) ? payload.fix : null;
   suggestBar.innerHTML = words.slice(0, 3).map(word =>
     `<div class="suggestion ${word === bestFix ? 'fix' : ''}" data-word="${esc(word)}">${esc(word)}</div>`
   ).join('');
@@ -966,6 +969,11 @@ suggestClose.addEventListener('click', () => {
   t9Candidates = [];
   refreshT9Suggestions();
 });
+function clearNoFix() { noFixWord = ''; }
+function onAutoCorrectionUndone(word) {
+  noFixWord = String(word || '').toLowerCase();
+  refreshSuggestions();
+}
 function onDictionaryReady(language) {
   if (language === lang) refreshSuggestions();
 }
