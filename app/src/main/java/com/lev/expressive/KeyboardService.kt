@@ -152,6 +152,7 @@ class KeyboardService : InputMethodService() {
         js("setTheme($theme)")
         js("setEnter('${enterKind()}')")
         js("setMode('${modeOf()}')")
+        js("setPrivacyMode(${isSensitiveField()})")
         js("onClipsChanged()")
         js("loadBg()")
         updateCaps()
@@ -214,6 +215,21 @@ class KeyboardService : InputMethodService() {
             InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> "sym"
             else -> "abc"
         }
+    }
+
+    private fun isSensitiveField(): Boolean {
+        val inputType = currentInputEditorInfo?.inputType ?: return false
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        val textPassword = inputClass == InputType.TYPE_CLASS_TEXT && (
+            variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+        )
+        val numberPassword = inputClass == InputType.TYPE_CLASS_NUMBER &&
+            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        val noSuggestions = (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+        return textPassword || numberPassword || noSuggestions
     }
 
     private fun updateCaps() {
