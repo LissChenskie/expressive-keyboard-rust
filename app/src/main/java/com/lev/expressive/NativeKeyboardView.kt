@@ -2,6 +2,7 @@ package com.lev.expressive
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
@@ -108,6 +109,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private var panelScroll = 0f
     private var selectedEmojiCategory = "recent"
     private val translatorPanelHeight = 104f * resources.displayMetrics.density
+    private var backgroundBitmap: Bitmap? = null
+    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { alpha = 90 }
     private var panelDownScroll = 0f
     private var panelMoved = false
     private var downId: String? = null
@@ -257,9 +260,21 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                     notifyTranslatorChanged()
                 }
             }
-            keyboardSettings.t9Mode && layer == 0 && !privacyMode -> listener?.onT9Backspace()
+            t9InputActive && layer == 0 -> listener?.onT9Backspace()
             else -> listener?.onBackspace()
         }
+    }
+
+    val t9InputActive: Boolean
+        get() = keyboardSettings.t9Mode && !privacyMode && panel != "translator"
+
+    val translatorPanelOpen: Boolean
+        get() = panel == "translator"
+
+    fun setBackgroundImage(bitmap: Bitmap?) {
+        if (backgroundBitmap !== bitmap) backgroundBitmap?.recycle()
+        backgroundBitmap = bitmap
+        invalidate()
     }
 
     fun setLanguage(value: String) {
@@ -328,6 +343,16 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         super.onDraw(canvas)
         paint.typeface = nativeTypeface()
         canvas.drawColor(color("bg"))
+        backgroundBitmap?.let { bitmap ->
+            val scale = max(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height)
+            val drawWidth = bitmap.width * scale
+            val drawHeight = bitmap.height * scale
+            val dst = RectF(
+                (width - drawWidth) / 2f, (height - drawHeight) / 2f,
+                (width + drawWidth) / 2f, (height + drawHeight) / 2f
+            )
+            canvas.drawBitmap(bitmap, null, dst, backgroundPaint)
+        }
         val pad = 5f * density
         val topHeight = 40f * density
         drawToolbar(canvas, pad, pad, width - pad, pad + topHeight)
@@ -845,7 +870,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private fun rowSpecs(row: Int): List<KeySpec> = when {
         row == 3 -> bottomRow()
         layer != 0 -> symbolRow(row)
-        keyboardSettings.t9Mode && !privacyMode -> t9Row(row)
+        t9InputActive -> t9Row(row)
         else -> letterRow(row)
     }
 
