@@ -30,6 +30,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         fun onMoveCursor(direction: Int, steps: Int)
         fun onPunctuationChanged(side: String, value: String)
         fun onToolbarAction(action: String)
+        fun onClipboardPaste(index: Int)
+        fun onClipboardDelete(index: Int)
+        fun onClipboardClear()
     }
 
     private data class KeySpec(
@@ -56,6 +59,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         set(value) { field = value.take(3); invalidate() }
     var showSuggestions: Boolean = false
         set(value) { field = value; invalidate() }
+    var clipboardItems: List<String> = emptyList()
+        set(value) { field = value.take(30); invalidate() }
     var enterLabel: String = "↵"
         set(value) { field = value; invalidate() }
     var punctuationLeft: String = ","
@@ -64,6 +69,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         set(value) { field = value; invalidate() }
 
     private var layer = 0 // 0 letters, 1 symbols, 2 extra symbols
+    private var panel = "keyboard"
+    private var panelHits: List<Hit> = emptyList()
+    private var panelScroll = 0f
+    private var panelDownScroll = 0f
+    private var panelMoved = false
     private var downId: String? = null
     private var downKind = "key"
     private var downX = 0f
@@ -121,6 +131,12 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     fun getLayer(): Int = layer
 
+    fun toggleClipboardPanel() {
+        panel = if (panel == "clipboard") "keyboard" else "clipboard"
+        panelScroll = 0f
+        invalidate()
+    }
+
     fun setLanguage(value: String) {
         if (value in listOf("en", "ru", "uk")) {
             languageCode = value
@@ -152,6 +168,13 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         drawToolbar(canvas, pad, pad, width - pad, pad + topHeight)
         val rowsTop = pad + topHeight + 7f * density
         val bottom = height - 7f * density
+        if (panel == "clipboard") {
+            hits = emptyList()
+            drawClipboardPanel(canvas, pad, rowsTop, width - pad, bottom)
+            if (popupSide != null) drawPopup(canvas)
+            return
+        }
+        panelHits = emptyList()
         val rowGap = 7f * density
         val rowHeight = max(1f, (bottom - rowsTop - rowGap * 3f) / 4f)
         val generated = mutableListOf<Hit>()
@@ -238,6 +261,73 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             x += w + gap
         }
     }
+    private fun drawClipboardPanel(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val localHits = mutableListOf<Hit>()
+        paint.color = color("text")
+        paint.textAlign = Paint.Align.LEFT
+        paint.textSize = 15f * density
+        canvas.drawText("Буфер обмена", left + 4f * density, top + 20f * density, paint)
+        val clearWidth = 94f * density
+        val clearRect = RectF(right - clearWidth, top, right, top + 32f * density)
+        paint.color = color("function")
+        canvas.drawRoundRect(clearRect, 16f * density, 16f * density, paint)
+        paint.color = color("functionText")
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = 12f * density
+        val clearBaseline = clearRect.centerY() - (paint.ascent() + paint.descent()) / 2f
+        canvas.drawText("Очистить", clearRect.centerX(), clearBaseline, paint)
+        localHits.add(Hit("clip:clear", clearRect, "panel"))
+        val contentTop = top + 42f * density
+        val gapSize = 7f * density
+        val cardHeight = 68f * density
+        val cardWidth = (right - left - gapSize) / 2f
+        val rows = (clipboardItems.size + 1) / 2
+        val maxScroll = max(0f, rows * (cardHeight + gapSize) - (bottom - contentTop))
+        panelScroll = panelScroll.coerceIn(0f, maxScroll)
+        val firstRow = (panelScroll / (cardHeight + gapSize)).toInt()
+        val lastRow = min(rows, firstRow + ((bottom - contentTop) / (cardHeight + gapSize)).toInt() + 2)
+        for (row in firstRow until lastRow) {
+            for (column in 0..1) {
+                val index = row * 2 + column
+                if (index >= clipboardItems.size) continue
+                val x = left + column * (cardWidth + gapSize)
+                val y = contentTop + row * (cardHeight + gapSize) - panelScroll
+                val rect = RectF(x, y, x + cardWidth, y + cardHeight)
+                if (rect.bottom < contentTop || rect.top > bottom) continue
+                paint.color = color("key")
+                canvas.drawRoundRect(rect, 16f * density, 16f * density, paint)
+                val close = RectF(rect.right - 28f * density, rect.top + 4f * density, rect.right - 4f * density, rect.top + 28f * density)
+                paint.color = color("function")
+                canvas.drawRoundRect(close, 12f * density, 12f * density, paint)
+                paint.color = color("functionText")
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = 14f * density
+                val closeBaseline = close.centerY() - (paint.ascent() + paint.descent()) / 2f
+                canvas.drawText("×", close.centerX(), closeBaseline, paint)
+                localHits.add(Hit("clip:delete:$index", close, "panel"))
+                paint.color = color("text")
+                paint.textAlign = Paint.Align.LEFT
+                paint.textSize = 12f * density
+                val content = clipboardItems[index].replace("\\n", " ").replace("\\r", " ").trim()
+                val maxChars = max(8, ((cardWidth - 18f * density) / (7f * density)).toInt())
+                val firstLine = content.take(maxChars)
+                val secondLine = content.drop(maxChars).take(maxChars)
+                canvas.drawText(firstLine, rect.left + 9f * density, rect.top + 31f * density, paint)
+                if (secondLine.isNotEmpty()) canvas.drawText(secondLine, rect.left + 9f * density, rect.top + 49f * density, paint)
+                localHits.add(Hit("clip:paste:$index", rect, "panel"))
+            }
+        }
+        if (clipboardItems.isEmpty()) {
+            paint.color = color("text")
+            paint.alpha = 145
+            paint.textAlign = Paint.Align.CENTER
+            paint.textSize = 13f * density
+            canvas.drawText("Здесь появится скопированный текст", (left + right) / 2f, (contentTop + bottom) / 2f, paint)
+            paint.alpha = 255
+        }
+        paint.textAlign = Paint.Align.CENTER
+        panelHits = localHits
+    }
     private fun keyFontSize(key: KeySpec): Float = when (key.type) {
         KeySpec.Type.SPACE -> 11f
         KeySpec.Type.FUNCTION -> 14f
@@ -320,7 +410,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             val x = left + 6f * density + col * (cell + rowGap)
             val y = top + 6f * density + row * (cell + rowGap)
             val rect = RectF(x, y, x + cell, y + cell)
-            val selected = option == (if (popupSide == "left") punctuationLeft else punctuationRight) &&
+            val selected = option == (if (popupSide == "punct:left") punctuationLeft else punctuationRight) &&
                 popupSide?.startsWith("punct:") == true
             paint.color = if (selected) color("accent") else color("key")
             canvas.drawRoundRect(rect, 9f * density, 9f * density, paint)
@@ -363,10 +453,13 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 longPressHandled = false
                 popupSide = null
                 val topHit = topHits.firstOrNull { it.rect.contains(event.x, event.y) }
+                val panelHit = if (panel == "clipboard") panelHits.firstOrNull { it.rect.contains(event.x, event.y) } else null
                 val keyHit = hits.firstOrNull { it.rect.contains(event.x, event.y) }
-                downKind = if (topHit != null) "toolbar" else "key"
-                downId = topHit?.id ?: keyHit?.id
-                pressedRect = topHit?.rect ?: keyHit?.rect
+                downKind = when { topHit != null -> "toolbar"; panelHit != null -> "panel"; else -> "key" }
+                downId = topHit?.id ?: panelHit?.id ?: keyHit?.id
+                pressedRect = topHit?.rect ?: panelHit?.rect ?: keyHit?.rect
+                panelDownScroll = panelScroll
+                panelMoved = false
                 if (downId == null) return true
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (downId == "bksp") {
@@ -389,6 +482,14 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.x - downX
+                if (downKind == "panel") {
+                    if (kotlin.math.abs(event.y - downY) > 10f * density) {
+                        panelMoved = true
+                        panelScroll = panelDownScroll + (downY - event.y)
+                        invalidate()
+                    }
+                    return true
+                }
                 if (downId == "space") {
                     if (cursorMode && !languageSwipeHandled) {
                         val delta = event.x - lastCursorX
@@ -423,6 +524,12 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                                 side == "letter" -> listener?.onText(value)
                                 side?.startsWith("punct:") == true -> listener?.onPunctuationChanged(side.removePrefix("punct:"), value)
                             }
+                        }
+                    } else if (kind == "panel" && id != null && !panelMoved) {
+                        when {
+                            id == "clip:clear" -> listener?.onClipboardClear()
+                            id.startsWith("clip:delete:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardDelete(it) }
+                            id.startsWith("clip:paste:") -> id.substringAfterLast(":").toIntOrNull()?.let { listener?.onClipboardPaste(it) }
                         }
                     } else if (kind == "toolbar" && id != null) {
                         if (id.startsWith("suggest:")) {
