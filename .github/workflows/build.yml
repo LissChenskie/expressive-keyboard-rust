@@ -21,10 +21,23 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - name: Install Android NDK
+      - name: Install Android NDK (retry on corrupted download)
+        shell: bash
         run: |
-          sdkmanager "ndk;28.2.13676358"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          set -e
+          for attempt in 1 2 3; do
+            echo "NDK installation attempt $attempt/3"
+            rm -rf "$ANDROID_HOME/ndk/28.2.13676358"
+            rm -rf "$ANDROID_HOME/.temp/"*
+            if sdkmanager --install "ndk;28.2.13676358"; then
+              echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "NDK install failed; retrying..."
+            sleep 10
+          done
+          echo "NDK installation failed after 3 attempts"
+          exit 1
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
