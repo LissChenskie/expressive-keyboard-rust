@@ -1,7 +1,7 @@
 package com.lev.expressive
 
 /**
- * JNI boundary for dictionary loading, predictive suggestions and conservative autocorrection.
+ * JNI boundary for frequency-ranked suggestions, numeric T9 and autocorrection in Rust.
  * The UI remains usable if the native library or a dictionary is unavailable.
  */
 internal object RustCore {
