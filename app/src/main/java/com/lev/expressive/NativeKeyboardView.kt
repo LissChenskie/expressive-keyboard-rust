@@ -185,8 +185,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             drawKey(canvas, rect, item.second, fill,
                 if (item.third == "suggestBest") color("accentText") else color("functionText"),
                 if (item.third.startsWith("suggest")) 13f else 17f,
-                item.id == downId && downKind == "toolbar")
-            result.add(Hit(item.id, rect, "toolbar"))
+                item.first == downId && downKind == "toolbar")
+            result.add(Hit(item.first, rect, "toolbar"))
         }
         topHits = result
     }
@@ -226,6 +226,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             }
             x += w + gap
         }
+    }
+    private fun keyFontSize(key: KeySpec): Float = when (key.type) {
+        KeySpec.Type.SPACE -> 11f
+        KeySpec.Type.FUNCTION -> 14f
+        else -> 22f
     }
     private fun letterRow(row: Int): List<KeySpec> {
         val rows = when (languageCode) {
