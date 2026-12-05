@@ -5,7 +5,6 @@ use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::sync::{Mutex, OnceLock};
-use symspell::{SymSpell, UnicodeStringStrategy, Verbosity};
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Candidate {
@@ -169,7 +168,6 @@ type T9Index = HashMap<String, Vec<T9Candidate>>;
 
 struct ActiveDictionary {
     language: String,
-    spellcheck: SymSpell<UnicodeStringStrategy>,
     t9_index: T9Index,
     // These words retain the dictionary's frequency order, matching the original
     // keyboard's prefix-completion and typo-correction ranking.
@@ -529,17 +527,11 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_loadDictionaryNative(
         let contents = fs::read_to_string(&path)?;
         let t9_index = build_t9_index(&contents, &language);
         let (words, ranks) = build_autocomplete_index(&contents);
-        let mut dictionary: SymSpell<UnicodeStringStrategy> = SymSpell::default();
-        if !dictionary.load_dictionary(&path, 0, 1, " ") {
-            return Ok(false);
-        }
-
         let mut active = dictionary_slot()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         *active = Some(ActiveDictionary {
             language,
-            spellcheck: dictionary,
             t9_index,
             words,
             ranks,
