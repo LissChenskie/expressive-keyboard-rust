@@ -105,8 +105,15 @@ mod tests {
 
     #[test]
     fn t9_index_ranks_by_word_frequency() {
-        let index = build_t9_index("hello 100\\nhelp 50\\nworld 90\\n", "en");
-        assert_eq!(index.get("43556").unwrap()[0].word, "hello");
+        let index = build_t9_index(
+            r#"hello 100
+gekko 50
+world 90"#,
+            "en",
+        );
+        let candidates = index.get("43556").unwrap();
+        assert_eq!(candidates[0].word, "hello");
+        assert_eq!(candidates[1].word, "gekko");
     }
 }
 
