@@ -170,7 +170,9 @@ class KeyboardService : InputMethodService() {
             ViewGroup.LayoutParams.MATCH_PARENT,
             (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
         )
-        view.setLanguage(prefs.getString("nativeLanguage", "uk") ?: "uk")
+        view.keyboardSettings = loadNativeSettings()
+        val storedLanguage = prefs.getString("nativeLanguage", "uk") ?: "uk"
+        view.setLanguage(storedLanguage.takeIf { it in view.keyboardSettings.enabledLanguages } ?: view.keyboardSettings.enabledLanguages.first())
         view.emojiCategories = EmojiCatalog.load(this)
         view.recentEmojis = loadNativeEmojiRecents()
         val translatorFrom = prefs.getString("nativeTranslatorFrom", view.languageCode) ?: view.languageCode
@@ -224,7 +226,7 @@ class KeyboardService : InputMethodService() {
                         view.toggleEmojiPanel()
                     }
                     "translate" -> view.toggleTranslatorPanel()
-                    else -> Toast.makeText(this@KeyboardService, "Настройки ещё переносятся", Toast.LENGTH_SHORT).show()
+                    else -> view.toggleSettingsPanel()
                 }
             }
             override fun onClipboardPaste(index: Int) {
@@ -271,6 +273,15 @@ class KeyboardService : InputMethodService() {
                 view.layoutParams = view.layoutParams.apply { height = target }
                 view.requestLayout()
             }
+            override fun onSettingsChanged(settings: NativeKeyboardSettings) {
+                saveNativeSettings(settings)
+                if (!settings.suggestions) {
+                    view.suggestions = emptyList()
+                    view.showSuggestions = false
+                } else refreshNativeSuggestions()
+            }
+            override fun onPickBackground() { Bridge().pickBg() }
+            override fun onClearBackground() { Bridge().clearBg() }
         }
         nativeKeyboard = view
         view.clipboardItems = synchronized(clips) { clips.toList() }
@@ -496,6 +507,40 @@ class KeyboardService : InputMethodService() {
         translator?.close()
         translator = null
         translatorPair = ""
+    }
+    private fun loadNativeSettings(): NativeKeyboardSettings = runCatching {
+        val json = JSONObject(prefs.getString("nativeSettings", "{}") ?: "{}")
+        val languageArray = json.optJSONArray("enabledLanguages")
+        val languages = if (languageArray == null) listOf("uk", "ru", "en") else
+            (0 until languageArray.length()).map { languageArray.optString(it) }
+        NativeKeyboardSettings(
+            style = json.optString("style", "m3"),
+            color = json.optString("color", "you"),
+            mode = json.optString("mode", "auto"),
+            font = json.optString("font", "system"),
+            suggestions = json.optBoolean("suggestions", true),
+            autocorrect = json.optBoolean("autocorrect", true),
+            t9Mode = json.optBoolean("t9Mode", false),
+            enabledLanguages = languages
+        ).normalized()
+    }.getOrDefault(NativeKeyboardSettings())
+
+    private fun saveNativeSettings(settings: NativeKeyboardSettings) {
+        val normalized = settings.normalized()
+        val json = JSONObject()
+            .put("style", normalized.style)
+            .put("color", normalized.color)
+            .put("mode", normalized.mode)
+            .put("font", normalized.font)
+            .put("suggestions", normalized.suggestions)
+            .put("autocorrect", normalized.autocorrect)
+            .put("t9Mode", normalized.t9Mode)
+            .put("enabledLanguages", JSONArray(normalized.enabledLanguages))
+        prefs.edit()
+            .putString("nativeSettings", json.toString())
+            .putBoolean("nativeAutocorrect", normalized.autocorrect)
+            .putString("nativeEnabledLanguages", JSONArray(normalized.enabledLanguages).toString())
+            .apply()
     }
     private fun loadNativeEmojiRecents(): List<String> = runCatching {
         val array = JSONArray(prefs.getString("nativeRecentEmojis", "[]") ?: "[]")
