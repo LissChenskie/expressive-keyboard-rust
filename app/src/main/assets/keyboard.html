@@ -885,6 +885,7 @@ function onDictionaryReady(language) {
 }
 function setPrivacyMode(on) {
   privacyMode = !!on;
+  render();
   if (privacyMode) suggestBar.classList.add('hidden');
   else refreshSuggestions();
 }
