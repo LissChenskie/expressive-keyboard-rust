@@ -100,8 +100,10 @@ svg{width:22px;height:22px;display:block}
 .trout{font-size:15px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   min-height:19px;animation:fade .3s}
 .trout small{font-weight:500;opacity:.6;font-size:12px;color:var(--keyText)}
-.tr-attribution{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:14px;font-size:10px;line-height:1.2;color:var(--keyText);opacity:.62}
-.tr-attribution a{color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.tr-attribution{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;font-size:10px;line-height:1.2;color:var(--keyText);opacity:.82}
+.tr-brand{display:block;flex:none;width:106px;height:40px;overflow:hidden}
+.tr-brand img{display:block;width:320px;height:80px;max-width:none}
+body.dark .tr-brand img{transform:translateX(-213px)}
 .tr-attribution span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-matte .trbox,.st-matte .trl div,.st-matte .trsrc,.st-matte .trx,
 .st-glass .trbox,.st-glass .trl div,.st-glass .trsrc,.st-glass .trx{
@@ -377,8 +379,10 @@ body:not(.hasbg).st-glass #bg{background-image:
     <div class="trin" id="trIn"></div>
     <div class="trout" id="trOut"></div>
     <div class="tr-attribution hidden" id="trAttribution">
-      <a href="https://translate.google.com" target="_blank" rel="noopener">Powered by Google Translate</a>
-      <span>Автоматический перевод может быть неточным</span>
+      <a class="tr-brand" href="https://translate.google.com" target="_blank" rel="noopener" aria-label="Powered by Google Translate">
+        <img src="https://docs.cloud.google.com/static/translate/images/text-attribution.png" alt="Powered by Google Translate">
+      </a>
+      <span>Автоматический перевод. Google не гарантирует точность результата.</span>
     </div>
   </div>
 </div>
