@@ -249,7 +249,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
 
     private fun symbolRow(row: Int): List<KeySpec> {
         val rows = if (layer == 1) {
-            listOf("1234567890", "@#\\$_&-+()/", "*\"':;!?")
+            listOf("1234567890", "@#\$_&-+()/", "*\"':;!?")
         } else {
             listOf("~`|•√π÷×¶∆", "£€¥^°={}\\", "%©®™✓[]")
         }
