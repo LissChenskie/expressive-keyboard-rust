@@ -30,6 +30,8 @@ internal object RustCore {
     private external fun keyboardUiToggleShiftNative(): Int
     private external fun keyboardUiShiftFlagsNative(): Int
     private external fun keyboardUiConsumeShiftNative(text: String): String
+    private external fun keyboardPunctuationSetNative(side: String, value: String): Boolean
+    private external fun keyboardPunctuationGetNative(side: String): String
 
     // Fallback state keeps the preview usable if the native library cannot be loaded.
     private var fallbackKeyboardLayer = 0
@@ -216,6 +218,43 @@ internal object RustCore {
         val formatted = text.uppercase()
         if (!fallbackKeyboardCapsLocked) fallbackKeyboardShifted = false
         return formatted
+    }
+
+    private var fallbackPunctuationLeft = ","
+    private var fallbackPunctuationRight = "."
+
+    @Synchronized
+    fun keyboardPunctuation(side: String): String {
+        val fallback = when (side) {
+            "left" -> fallbackPunctuationLeft
+            "right" -> fallbackPunctuationRight
+            else -> ""
+        }
+        if (!loaded) return fallback
+        return runCatching { keyboardPunctuationGetNative(side) }
+            .getOrDefault(fallback)
+            .ifEmpty { fallback }
+    }
+
+    @Synchronized
+    fun setKeyboardPunctuation(side: String, value: String): String {
+        if (value !in punctuationOptions() || value.codePointCount(0, value.length) != 1) {
+            return keyboardPunctuation(side)
+        }
+        val fallback = when (side) {
+            "left" -> fallbackPunctuationLeft
+            "right" -> fallbackPunctuationRight
+            else -> return ""
+        }
+        if (loaded) {
+            val accepted = runCatching { keyboardPunctuationSetNative(side, value) }.getOrDefault(false)
+            if (!accepted) return keyboardPunctuation(side)
+        }
+        when (side) {
+            "left" -> fallbackPunctuationLeft = value
+            "right" -> fallbackPunctuationRight = value
+        }
+        return value
     }
 
     fun isAvailable(): Boolean = loaded
