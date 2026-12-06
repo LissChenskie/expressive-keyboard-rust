@@ -129,7 +129,7 @@ pub enum KeyAction {
     SwitchLanguage,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PunctuationConfig {
     pub left: char,
     pub right: char,
@@ -197,6 +197,31 @@ impl KeyboardUiState {
         }
     }
 
+    /// Read one of the two user-configurable punctuation keys.
+    pub fn punctuation(&self, side: &str) -> Option<char> {
+        match side {
+            "left" => Some(self.punctuation.left),
+            "right" => Some(self.punctuation.right),
+            _ => None,
+        }
+    }
+
+    /// Update a punctuation key only when the character exists in the canonical catalogue.
+    pub fn set_punctuation(&mut self, side: &str, value: char) -> bool {
+        let supported = punctuation_options()
+            .iter()
+            .any(|option| option.chars().count() == 1 && option.chars().next() == Some(value));
+        if !supported {
+            return false;
+        }
+        match side {
+            "left" => self.punctuation.left = value,
+            "right" => self.punctuation.right = value,
+            _ => return false,
+        }
+        true
+    }
+
     /// Format text using the current Shift state and consume one-shot Shift.
     /// Unicode uppercase expansion is preserved (for example, ß -> SS).
     pub fn consume_shift(&mut self, text: &str) -> String {
@@ -254,6 +279,19 @@ mod tests {
             state.set_layer(requested);
             assert_eq!(state.layer(), expected);
         }
+    }
+
+    #[test]
+    fn keyboard_ui_state_owns_and_validates_punctuation_keys() {
+        let mut state = KeyboardUiState::default();
+        assert_eq!(state.punctuation("left"), Some(','));
+        assert_eq!(state.punctuation("right"), Some('.'));
+        assert!(state.set_punctuation("left", '…'));
+        assert_eq!(state.punctuation("left"), Some('…'));
+        assert!(!state.set_punctuation("right", 'ё'));
+        assert_eq!(state.punctuation("right"), Some('.'));
+        assert!(!state.set_punctuation("unknown", '?'));
+        assert_eq!(state.punctuation("unknown"), None);
     }
 
     #[test]
