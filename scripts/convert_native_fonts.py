@@ -9,8 +9,15 @@ TARGET = ROOT / "app" / "src" / "main" / "assets" / "native-fonts"
 
 def main() -> None:
     sources = sorted(SOURCE.glob("*-500-normal.woff2"))
-    if not sources:
-        raise SystemExit(f"No WOFF2 font files found in {SOURCE}")
+    expected = {
+        f"{family}-{script}-500-normal.woff2"
+        for family in ("caveat", "comfortaa", "jetbrains-mono", "nunito", "unbounded")
+        for script in ("latin", "cyrillic")
+    }
+    present = {source.name for source in sources}
+    missing = sorted(expected - present)
+    if missing:
+        raise SystemExit(f"Missing bundled font subsets: {', '.join(missing)}")
     TARGET.mkdir(parents=True, exist_ok=True)
     converted = 0
     for source in sources:
