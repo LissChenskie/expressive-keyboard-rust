@@ -947,6 +947,31 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         }
     }
 
+    /**
+     * Cancel transient pointer state and repeating callbacks when the IME is hidden.
+     * This mirrors the legacy UI's releaseAll() behavior.
+     */
+    fun releaseAll() {
+        handler.removeCallbacks(longPress)
+        handler.removeCallbacks(repeatDelete)
+        repeatBackspace = false
+        downId = null
+        downKind = "key"
+        pressedRect = null
+        popupSide = null
+        popupOptions = emptyList()
+        popupRects = emptyList()
+        cursorMode = false
+        languageSwipeHandled = false
+        longPressHandled = false
+        invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        releaseAll()
+        super.onDetachedFromWindow()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
