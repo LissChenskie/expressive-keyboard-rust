@@ -1,6 +1,10 @@
 # Manual and push-triggered APK build
 name: Build APK
 
+concurrency:
+  group: apk-build-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, 'migration/**']
