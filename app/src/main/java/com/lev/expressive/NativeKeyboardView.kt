@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.fonts.Font
+import android.graphics.fonts.FontFamily
+import android.graphics.fonts.FontStyle
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
@@ -332,13 +335,31 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         }
     }
 
-    private fun nativeTypeface(): Typeface = when (keyboardSettings.font) {
-        "nunito" -> Typeface.create("sans-serif-rounded", Typeface.NORMAL)
-        "comfortaa" -> Typeface.create("sans-serif-light", Typeface.NORMAL)
-        "unbounded" -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
-        "mono" -> Typeface.create("monospace", Typeface.NORMAL)
-        "caveat" -> Typeface.create("cursive", Typeface.NORMAL)
-        else -> Typeface.create("sans-serif", Typeface.NORMAL)
+    private val nativeFontCache = mutableMapOf<String, Typeface>()
+
+    private fun nativeTypeface(): Typeface {
+        val selected = keyboardSettings.font
+        if (selected == "system") return Typeface.create("sans-serif", Typeface.NORMAL)
+        return nativeFontCache.getOrPut(selected) {
+            val familyName = if (selected == "mono") "jetbrains-mono" else selected
+            runCatching {
+                val latin = Font.Builder(assets, "native-fonts/$familyName-latin-500-normal.ttf").build()
+                val cyrillic = Font.Builder(assets, "native-fonts/$familyName-cyrillic-500-normal.ttf").build()
+                val family = FontFamily.Builder(cyrillic).addFont(latin).build()
+                Typeface.CustomFallbackBuilder(family)
+                    .setStyle(FontStyle(500, FontStyle.FONT_SLANT_UPRIGHT))
+                    .build()
+            }.getOrElse {
+                when (selected) {
+                    "nunito" -> Typeface.create("sans-serif-rounded", Typeface.NORMAL)
+                    "comfortaa" -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+                    "unbounded" -> Typeface.create("sans-serif-condensed", Typeface.BOLD)
+                    "mono" -> Typeface.create("monospace", Typeface.NORMAL)
+                    "caveat" -> Typeface.create("cursive", Typeface.NORMAL)
+                    else -> Typeface.create("sans-serif", Typeface.NORMAL)
+                }
+            }
+        }
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
