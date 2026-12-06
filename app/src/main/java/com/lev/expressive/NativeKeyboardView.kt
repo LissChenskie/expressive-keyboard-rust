@@ -392,13 +392,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             suggestions.mapIndexed { index, value -> Triple("suggest:$index", value, if (index == 0) "suggestBest" else "suggest") }
         } else {
             listOf(
-                listOf(
-                    Triple("toolbar:clipboard", "▤", "toolbar"),
-                    Triple("toolbar:emoji", "☺", "toolbar"),
-                    Triple("toolbar:translate", "文", "toolbar"),
-                    Triple("toolbar:settings", "⚙", "toolbar")
-                ).filterNot { privacyMode && it.first == "toolbar:translate" }
-            )
+                Triple("toolbar:clipboard", "▤", "toolbar"),
+                Triple("toolbar:emoji", "☺", "toolbar"),
+                Triple("toolbar:translate", "文", "toolbar"),
+                Triple("toolbar:settings", "⚙", "toolbar")
+            ).filterNot { privacyMode && it.first == "toolbar:translate" }
         }
         val gapTop = 5f * density
         val result = mutableListOf<Hit>()
