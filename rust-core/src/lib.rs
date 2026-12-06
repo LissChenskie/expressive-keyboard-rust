@@ -166,6 +166,107 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_t9CurrentSequenceNative(
         .unwrap_or(std::ptr::null_mut())
 }
 
+static ACTIVE_KEYBOARD_UI_STATE: OnceLock<Mutex<keyboard::KeyboardUiState>> = OnceLock::new();
+
+fn keyboard_ui_state_slot() -> &'static Mutex<keyboard::KeyboardUiState> {
+    ACTIVE_KEYBOARD_UI_STATE.get_or_init(|| Mutex::new(keyboard::KeyboardUiState::default()))
+}
+
+fn keyboard_ui_flags(state: &keyboard::KeyboardUiState) -> jint {
+    (if state.shifted() { 1 } else { 0 }) |
+        (if state.caps_locked() { 2 } else { 0 })
+}
+
+/// Store the active symbol layer in the Rust-owned keyboard UI state.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiSetLayerNative(
+    _env: JNIEnv,
+    _this: JObject,
+    layer: jint,
+) -> jint {
+    let mut state = keyboard_ui_state_slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    state.set_layer(layer);
+    state.layer() as jint
+}
+
+/// Set Shift/Caps Lock explicitly and return the packed state flags.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiSetShiftNative(
+    _env: JNIEnv,
+    _this: JObject,
+    shifted: jboolean,
+    caps_locked: jboolean,
+) -> jint {
+    let mut state = keyboard_ui_state_slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    state.set_shift(shifted != 0, caps_locked != 0);
+    keyboard_ui_flags(&state)
+}
+
+/// Apply editor cursor capitalization without overriding a user Caps Lock.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiSetAutoCapsNative(
+    _env: JNIEnv,
+    _this: JObject,
+    shifted: jboolean,
+) -> jint {
+    let mut state = keyboard_ui_state_slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    state.set_automatic_caps(shifted != 0);
+    keyboard_ui_flags(&state)
+}
+
+/// Cycle Shift through off, one-shot Shift, and Caps Lock.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiToggleShiftNative(
+    _env: JNIEnv,
+    _this: JObject,
+) -> jint {
+    let mut state = keyboard_ui_state_slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    state.toggle_shift();
+    keyboard_ui_flags(&state)
+}
+
+/// Read the current Shift/Caps Lock state as a packed bit field.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiShiftFlagsNative(
+    _env: JNIEnv,
+    _this: JObject,
+) -> jint {
+    let state = keyboard_ui_state_slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    keyboard_ui_flags(&state)
+}
+
+/// Apply Shift to text in Rust and consume one-shot Shift atomically.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiConsumeShiftNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    text: JString,
+) -> jstring {
+    let text: String = match env.get_string(&text) {
+        Ok(value) => value.into(),
+        Err(_) => String::new(),
+    };
+    let formatted = {
+        let mut state = keyboard_ui_state_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state.consume_shift(&text)
+    };
+    env.new_string(formatted)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
