@@ -123,7 +123,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     var punctuationRight: String = "."
         set(value) { field = value; invalidate() }
 
-    private var layer = 0 // 0 letters, 1 symbols, 2 extra symbols
+    // Cached for drawing only; the Rust core owns the authoritative layer value.
+    private var layer = RustCore.setKeyboardLayer(0)
     private var panel = "keyboard"
     private var panelHits: List<Hit> = emptyList()
     private var panelScroll = 0f
@@ -171,20 +172,35 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private val punctuation by lazy { RustCore.punctuationOptions() }
 
     init {
+        val shiftState = RustCore.keyboardShiftState()
+        shifted = shiftState.first
+        capsLocked = shiftState.second
         isFocusable = true
         isClickable = true
         setLayerType(View.LAYER_TYPE_HARDWARE, null)
         contentDescription = "PRIMM native keyboard preview"
     }
 
-    fun setShiftState(value: Boolean, locked: Boolean = false) {
-        shifted = value
-        capsLocked = locked
+    private fun applyShiftSnapshot(state: Pair<Boolean, Boolean>) {
+        shifted = state.first
+        capsLocked = state.second
         invalidate()
     }
 
+    fun setShiftState(value: Boolean, locked: Boolean = false) {
+        applyShiftSnapshot(RustCore.setKeyboardShift(value, locked))
+    }
+
+    fun updateAutomaticCaps(value: Boolean) {
+        applyShiftSnapshot(RustCore.setKeyboardAutoCaps(value))
+    }
+
+    private fun toggleShift() {
+        applyShiftSnapshot(RustCore.toggleKeyboardShift())
+    }
+
     fun setLayer(value: Int) {
-        layer = value.coerceIn(0, 2)
+        layer = RustCore.setKeyboardLayer(value)
         invalidate()
     }
 
@@ -1178,19 +1194,14 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             id.startsWith("t9:") -> listener?.onT9Digit(id.removePrefix("t9:"))
             id.startsWith("letter:") -> {
                 val ch = id.removePrefix("letter:")
-                inputText(if (shifted) ch.uppercase() else ch)
-                if (shifted && !capsLocked) setShiftState(false)
+                val formatted = RustCore.consumeKeyboardShift(ch)
+                applyShiftSnapshot(RustCore.keyboardShiftState())
+                inputText(formatted)
             }
             id.startsWith("symbol:") -> inputText(id.removePrefix("symbol:"))
             id.startsWith("punct:") -> inputText(if (id.endsWith("left")) punctuationLeft else punctuationRight)
             id.startsWith("layer:") -> setLayer(id.substringAfter(":").toIntOrNull() ?: 0)
-            id == "shift" -> {
-                when {
-                    !shifted -> setShiftState(true, false)
-                    !capsLocked -> setShiftState(true, true)
-                    else -> setShiftState(false, false)
-                }
-            }
+            id == "shift" -> toggleShift()
             id == "bksp" -> Unit
             id == "space" -> listener?.onSpace()
             id == "enter" -> {
