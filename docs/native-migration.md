@@ -107,7 +107,7 @@ Implemented on the migration branch:
 
 Known gaps before cutover:
 
-- The selected native font names currently map to Android system typefaces; exact reproduction of the original bundled WOFF2 fonts is not complete.
+- The original WOFF2 font subsets are now converted to TTF during CI and loaded natively as Latin/Cyrillic fallback font families. This path still needs runtime verification on Android 11 devices.
 - Visual and interaction parity still needs comparison against the original keyboard, including all editor types, gesture edge cases, large font scales, and landscape layout.
 - No physical-device verification has been performed. In particular, installation and IME behavior on Android 11 / Galaxy A51 must still be checked.
 - The production APK still contains the legacy WebView, `keyboard.html`, and its old assets. They will only be removed after the acceptance checklist passes.
