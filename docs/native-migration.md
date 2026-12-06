@@ -85,7 +85,7 @@ Remove WebView from the shipped application. The final APK must not contain or l
 - [ ] Emoji panel and insertion work.
 - [ ] Translator works for all supported language directions and inserts output.
 - [ ] Themes, fonts, and settings persist across restarts.
-- [ ] Password/sensitive fields disable predictions and translator behavior as before.
+- [ ] Password/sensitive fields disable predictions and translator behavior; clipboard history is hidden and not collected while restricted editors are active.
 - [ ] Enter/search/send/go/next/done actions work.
 - [ ] ARM64 and ARMv7 APKs build successfully.
 
@@ -102,6 +102,7 @@ Implemented on the migration branch:
 - Added native theme/settings controls for style, color preset, light/dark mode, font selection, enabled languages, punctuation keys, suggestions, autocorrection, and T9.
 - Added custom background image loading and background removal in the native view.
 - Added a compatibility bridge that imports existing WebView local-storage settings into `SharedPreferences` while the old UI is still available.
+- Added native privacy-mode enforcement: on editor changes, sensitive fields close clipboard/translator panels, clear their transient content, hide restricted toolbar actions, reject clipboard callbacks, and stop clipboard-history capture. Closing the translator invalidates pending ML Kit callbacks.
 - Added a reversible launcher option for the native preview. WebView remains the default production input view; `main` has not been changed.
 - Migration-branch CI publishes preview APKs as workflow artifacts instead of making formal GitHub Releases.
 
