@@ -267,6 +267,55 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardUiConsumeShiftNa
         .unwrap_or(std::ptr::null_mut())
 }
 
+/// Update the left/right punctuation key using the Rust-owned canonical catalogue.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardPunctuationSetNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    side: JString,
+    value: JString,
+) -> jboolean {
+    let side: String = match env.get_string(&side) {
+        Ok(value) => value.into(),
+        Err(_) => return 0,
+    };
+    let value: String = match env.get_string(&value) {
+        Ok(value) => value.into(),
+        Err(_) => return 0,
+    };
+    let mut chars = value.chars();
+    let Some(character) = chars.next() else { return 0 };
+    if chars.next().is_some() {
+        return 0;
+    }
+    let mut state = keyboard_ui_state_slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if state.set_punctuation(&side, character) { 1 } else { 0 }
+}
+
+/// Read the selected left/right punctuation key from the Rust-owned state.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardPunctuationGetNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    side: JString,
+) -> jstring {
+    let side: String = match env.get_string(&side) {
+        Ok(value) => value.into(),
+        Err(_) => return std::ptr::null_mut(),
+    };
+    let value = {
+        let state = keyboard_ui_state_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        state.punctuation(&side).map(|character| character.to_string()).unwrap_or_default()
+    };
+    env.new_string(value)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
