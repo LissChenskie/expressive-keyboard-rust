@@ -250,18 +250,21 @@ class KeyboardService : InputMethodService() {
             override fun onToolbarAction(action: String) {
                 when (action) {
                     "clipboard" -> {
-                        view.clipboardItems = synchronized(clips) { clips.toList() }
-                        view.toggleClipboardPanel()
+                        if (!isSensitiveField()) {
+                            view.clipboardItems = synchronized(clips) { clips.toList() }
+                            view.toggleClipboardPanel()
+                        }
                     }
                     "emoji" -> {
                         view.recentEmojis = loadNativeEmojiRecents()
                         view.toggleEmojiPanel()
                     }
-                    "translate" -> view.toggleTranslatorPanel()
+                    "translate" -> if (!isSensitiveField()) view.toggleTranslatorPanel()
                     else -> view.toggleSettingsPanel()
                 }
             }
             override fun onClipboardPaste(index: Int) {
+                if (isSensitiveField()) return
                 val value = synchronized(clips) { clips.getOrNull(index) } ?: return
                 currentInputConnection?.commitText(value, 1)
                 updateCaps()
@@ -269,11 +272,13 @@ class KeyboardService : InputMethodService() {
                 main.postDelayed({ refreshNativeSuggestions() }, 35)
             }
             override fun onClipboardDelete(index: Int) {
+                if (isSensitiveField()) return
                 synchronized(clips) { if (index in clips.indices) clips.removeAt(index) }
                 saveClips()
                 view.clipboardItems = synchronized(clips) { clips.toList() }
             }
             override fun onClipboardClear() {
+                if (isSensitiveField()) return
                 synchronized(clips) { clips.clear() }
                 saveClips()
                 view.clipboardItems = emptyList()
@@ -300,6 +305,12 @@ class KeyboardService : InputMethodService() {
                 main.postDelayed({ refreshNativeSuggestions() }, 35)
             }
             override fun onTranslatorVisibilityChanged(visible: Boolean) {
+                if (!visible) {
+                    nativeTranslationRunnable?.let { main.removeCallbacks(it) }
+                    nativeTranslationRunnable = null
+                    // Ignore any ML Kit completion callback belonging to the closed panel.
+                    translationGeneration++
+                }
                 val density = resources.displayMetrics.density
                 val target = ((keyboardBaseHeightDp + if (visible) 104 else 0) * density).toInt()
                 view.layoutParams = view.layoutParams.apply { height = target }
@@ -363,6 +374,10 @@ class KeyboardService : InputMethodService() {
 
     private fun syncState() {
         nativeKeyboard?.let { view ->
+            // The same IME view can be reused across apps and editor types.
+            // Re-evaluate privacy restrictions on every editor transition.
+            view.privacyMode = isSensitiveField()
+            view.clipboardItems = if (view.privacyMode) emptyList() else synchronized(clips) { clips.toList() }
             view.setLayer(if (modeOf() == "sym") 1 else 0)
             view.enterLabel = when (enterKind()) {
                 "search" -> "⌕"
