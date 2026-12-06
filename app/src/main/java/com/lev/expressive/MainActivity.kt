@@ -50,6 +50,26 @@ class MainActivity : Activity() {
                 getSystemService(InputMethodManager::class.java).showInputMethodPicker()
             }
         })
+        root.addView(label("Экспериментальный нативный интерфейс", 16f))
+        root.addView(label("Предпросмотр включает нативные раскладки, T9, подсказки, буфер обмена, эмодзи, переводчик и настройки. Это экспериментальная версия: возможны отличия от старой клавиатуры.", 13f))
+        root.addView(Button(this).apply {
+            text = "Включить новый интерфейс"
+            setOnClickListener {
+                getSharedPreferences("kb", Context.MODE_PRIVATE).edit()
+                    .putBoolean("nativeKeyboardPreview", true).apply()
+                Toast.makeText(this@MainActivity, "Новый интерфейс включён. Открой поле ввода и выбери PRIMM.", Toast.LENGTH_LONG).show()
+                getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+            }
+        })
+        root.addView(Button(this).apply {
+            text = "Вернуться к старому интерфейсу"
+            setOnClickListener {
+                getSharedPreferences("kb", Context.MODE_PRIVATE).edit()
+                    .putBoolean("nativeKeyboardPreview", false).apply()
+                Toast.makeText(this@MainActivity, "Старый интерфейс восстановлен. Перезапусти поле ввода.", Toast.LENGTH_SHORT).show()
+                getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+            }
+        })
         root.addView(Button(this).apply {
             text = "Фон клавиатуры"
             setOnClickListener { pickImage() }

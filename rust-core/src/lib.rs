@@ -1,10 +1,170 @@
+mod keyboard;
+
 use jni::objects::{JObject, JString};
-use jni::sys::{jboolean, jstring};
+use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::sync::{Mutex, OnceLock};
+
+/// Return the three letter rows for a language as a JSON string.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardRowsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    language: JString,
+) -> jstring {
+    let json = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let code: String = env.get_string(&language)?.into();
+        let Some(language) = keyboard::Language::from_code(&code) else {
+            return Ok("[]".to_owned());
+        };
+        Ok(serde_json::to_string(&language.rows())?)
+    })().unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Return the requested symbol layer as a JSON array of rows.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_keyboardSymbolRowsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    layer: jint,
+) -> jstring {
+    let rows = keyboard::symbol_rows(layer.clamp(1, 2) as u8);
+    let json = serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Return T9 letter groups for the selected language as a JSON array.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9GroupsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    language: JString,
+) -> jstring {
+    let json = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let language: String = env.get_string(&language)?.into();
+        Ok(serde_json::to_string(&keyboard::t9_groups(&language))?)
+    })().unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Return the canonical list of punctuation alternatives as JSON.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_punctuationOptionsNative(
+    mut env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let json = serde_json::to_string(keyboard::punctuation_options())
+        .unwrap_or_else(|_| "[]".to_owned());
+    env.new_string(json).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// Select the next enabled language in the requested direction.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_nextLanguageNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    current: JString,
+    enabled_json: JString,
+    direction: jint,
+) -> jstring {
+    let code = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let current: String = env.get_string(&current)?.into();
+        let enabled_json: String = env.get_string(&enabled_json)?.into();
+        let Some(language) = keyboard::Language::from_code(&current) else {
+            return Ok(current);
+        };
+        let enabled: Vec<String> = serde_json::from_str(&enabled_json).unwrap_or_default();
+        Ok(language.next_enabled_direction(&enabled, direction).code().to_owned())
+    })().unwrap_or_else(|_| "uk".to_owned());
+    env.new_string(code).map(|value| value.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+static ACTIVE_T9_SESSION: OnceLock<Mutex<keyboard::T9Session>> = OnceLock::new();
+
+fn t9_session_slot() -> &'static Mutex<keyboard::T9Session> {
+    ACTIVE_T9_SESSION.get_or_init(|| Mutex::new(keyboard::T9Session::default()))
+}
+
+/// Append one numeric T9 digit and return the updated sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9AppendDigitNative(
+    mut env: JNIEnv,
+    _this: JObject,
+    digit: JString,
+) -> jstring {
+    let result = (|| -> Result<String, Box<dyn std::error::Error>> {
+        let digit: String = env.get_string(&digit)?.into();
+        let mut session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if digit.chars().count() == 1 {
+            if let Some(ch) = digit.chars().next() {
+                session.push_digit(ch);
+            }
+        }
+        Ok(session.sequence().to_owned())
+    })().unwrap_or_default();
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Remove the last digit from the T9 sequence and return the updated sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9BackspaceNative(
+    mut env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let result = {
+        let mut session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        session.backspace();
+        session.sequence().to_owned()
+    };
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Clear and return the T9 sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9ResetNative(
+    mut env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let result = {
+        let mut session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        session.clear();
+        session.sequence().to_owned()
+    };
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// Read the current T9 sequence.
+#[no_mangle]
+pub extern "system" fn Java_com_lev_expressive_RustCore_t9CurrentSequenceNative(
+    mut env: JNIEnv,
+    _this: JObject,
+) -> jstring {
+    let result = {
+        let session = t9_session_slot()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        session.sequence().to_owned()
+    };
+    env.new_string(result)
+        .map(|value| value.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
 
 #[cfg(test)]
 mod tests {

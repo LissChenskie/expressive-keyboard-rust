@@ -21,6 +21,7 @@
 - Backspace immediately after an automatic correction restores the original spelling. The same word is not auto-corrected again until the user edits it.
 - Suggestions and autocorrection have separate settings.
 - Prediction is disabled in password, email, URL, numeric and no-suggestions fields.
+- In the native preview, clipboard history and translation are also hidden in restricted fields. Clipboard history capture is paused there, and an open translator/clipboard panel is closed when the editor becomes restricted.
 
 ## T9 mode
 - Enable Settings → T9 to switch from QWERTY to a 12-key keypad.
