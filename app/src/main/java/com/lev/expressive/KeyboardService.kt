@@ -760,6 +760,8 @@ class KeyboardService : InputMethodService() {
     // ---------- буфер обмена ----------
 
     private fun grabClip() {
+        // Do not add clipboard contents to keyboard history while a restricted editor is active.
+        if (isSensitiveField()) return
         val clip = try { clipboard.primaryClip } catch (e: Exception) { null } ?: return
         if (clip.itemCount == 0) return
         // пароли и прочее "секретное" не сохраняем
