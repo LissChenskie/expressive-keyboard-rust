@@ -791,9 +791,14 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         if (row == 2) result.add(KeySpec("shift", "⇧", 1.5f, KeySpec.Type.FUNCTION))
         if (row == 1 && languageCode == "en") result.add(KeySpec("gap:left", "", 0.5f, KeySpec.Type.SPACER))
         chars.forEachIndexed { index, ch ->
-            val number = if (row == 0) if (index == 9) "0" else (index + 1).toString() else null
+            val number = if (row == 0 && index < 10) if (index == 9) "0" else (index + 1).toString() else null
             val alt = if (languageCode == "ru") when (ch) { 'е' -> "ё"; 'ь' -> "ъ"; else -> null } else null
-            result.add(KeySpec("letter:$ch", ch.toString(), 1f, KeySpec.Type.NORMAL, alt ?: number))
+            val secondary = when {
+                alt != null && number != null -> "$alt/$number"
+                alt != null -> alt
+                else -> number
+            }
+            result.add(KeySpec("letter:$ch", ch.toString(), 1f, KeySpec.Type.NORMAL, secondary))
         }
         if (row == 1 && languageCode == "en") result.add(KeySpec("gap:right", "", 0.5f, KeySpec.Type.SPACER))
         if (row == 2) result.add(KeySpec("bksp", "⌫", 1.5f, KeySpec.Type.FUNCTION))
@@ -907,7 +912,11 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             val ch = id.removePrefix("letter:")
             val alt = if (languageCode == "ru") when (ch) { "е" -> "ё"; "ь" -> "ъ"; else -> null } else null
             val index = letterRow(0).indexOfFirst { it.id == id }
-            popupOptions = if (alt != null) listOf(ch, alt) else if (index in 0..9) listOf(ch, (if (index == 9) "0" else (index + 1).toString())) else emptyList()
+            popupOptions = buildList {
+                add(ch)
+                if (alt != null) add(alt)
+                if (index in 0..9) add(if (index == 9) "0" else (index + 1).toString())
+            }
             popupSide = if (popupOptions.isNotEmpty()) "letter" else null
         }
         if (popupSide != null) {
