@@ -717,9 +717,19 @@ class KeyboardService : InputMethodService() {
                 emptyList()
             }
             main.post {
-                if (nativeKeyboard === view && view.languageCode == language && !isSensitiveField()) {
+                val currentWord = currentWordBeforeCursor()?.first.orEmpty()
+                if (
+                    nativeKeyboard === view &&
+                    view.languageCode == language &&
+                    currentWord == word &&
+                    view.keyboardSettings.suggestions &&
+                    !view.t9InputActive &&
+                    !view.translatorPanelOpen &&
+                    !isSensitiveField()
+                ) {
                     view.suggestions = result
                     view.showSuggestions = result.isNotEmpty()
+                    view.suggestionPlaceholder = false
                 }
             }
         }
