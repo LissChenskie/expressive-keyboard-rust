@@ -343,8 +343,8 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         return nativeFontCache.getOrPut(selected) {
             val familyName = if (selected == "mono") "jetbrains-mono" else selected
             runCatching {
-                val latin = Font.Builder(assets, "native-fonts/$familyName-latin-500-normal.ttf").build()
-                val cyrillic = Font.Builder(assets, "native-fonts/$familyName-cyrillic-500-normal.ttf").build()
+                val latin = Font.Builder(context.assets, "native-fonts/$familyName-latin-500-normal.ttf").build()
+                val cyrillic = Font.Builder(context.assets, "native-fonts/$familyName-cyrillic-500-normal.ttf").build()
                 val family = FontFamily.Builder(cyrillic).addFont(latin).build()
                 Typeface.CustomFallbackBuilder(family)
                     .setStyle(FontStyle(500, FontStyle.FONT_SLANT_UPRIGHT))
