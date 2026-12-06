@@ -82,7 +82,24 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     var suggestionPlaceholder: Boolean = false
         set(value) { field = value; invalidate() }
     var privacyMode: Boolean = false
-        set(value) { field = value; invalidate() }
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) {
+                val closeTranslator = panel == "translator"
+                if (panel == "translator" || panel == "clipboard") panel = "keyboard"
+                if (closeTranslator) listener?.onTranslatorVisibilityChanged(false)
+                // Never retain user text or clipboard snippets while a restricted editor is active.
+                translatorText = ""
+                translatedText = ""
+                translatorStatus = "ready"
+                clipboardItems = emptyList()
+                suggestions = emptyList()
+                showSuggestions = false
+                suggestionPlaceholder = false
+            }
+            invalidate()
+        }
     var clipboardItems: List<String> = emptyList()
         set(value) { field = value.take(30); invalidate() }
     var emojiCategories: List<EmojiCategory> = emptyList()
@@ -174,6 +191,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     fun getLayer(): Int = layer
 
     fun toggleClipboardPanel() {
+        if (privacyMode) return
         if (panel == "translator") listener?.onTranslatorVisibilityChanged(false)
         panel = if (panel == "clipboard") "keyboard" else "clipboard"
         panelScroll = 0f
@@ -417,7 +435,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                 Triple("toolbar:emoji", "☺", "toolbar"),
                 Triple("toolbar:translate", "文", "toolbar"),
                 Triple("toolbar:settings", "⚙", "toolbar")
-            ).filterNot { privacyMode && it.first == "toolbar:translate" }
+            ).filterNot {
+                privacyMode && (it.first == "toolbar:clipboard" || it.first == "toolbar:translate")
+            }
         }
         val gapTop = 5f * density
         val result = mutableListOf<Hit>()
