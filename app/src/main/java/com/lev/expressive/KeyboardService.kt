@@ -488,7 +488,7 @@ class KeyboardService : InputMethodService() {
         val ei = currentInputEditorInfo
         val caps = ic != null && ei != null && ei.inputType != 0 &&
             ic.getCursorCapsMode(ei.inputType) != 0
-        if (nativeKeyboard?.capsLocked != true) nativeKeyboard?.setShiftState(caps)
+        nativeKeyboard?.updateAutomaticCaps(caps)
         js("autoCaps($caps)")
     }
 
