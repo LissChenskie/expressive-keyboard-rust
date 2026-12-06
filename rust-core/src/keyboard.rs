@@ -151,6 +151,66 @@ impl PunctuationConfig {
     }
 }
 
+/// UI state whose transitions are independent of Android and rendering.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct KeyboardUiState {
+    layer: u8,
+    shifted: bool,
+    caps_locked: bool,
+}
+
+impl KeyboardUiState {
+    pub fn layer(&self) -> u8 {
+        self.layer
+    }
+
+    pub fn set_layer(&mut self, layer: i32) {
+        self.layer = layer.clamp(0, 2) as u8;
+    }
+
+    pub fn shifted(&self) -> bool {
+        self.shifted
+    }
+
+    pub fn caps_locked(&self) -> bool {
+        self.caps_locked
+    }
+
+    pub fn set_shift(&mut self, shifted: bool, caps_locked: bool) {
+        self.shifted = shifted;
+        self.caps_locked = shifted && caps_locked;
+    }
+
+    /// Apply editor-derived capitalization without overriding a user Caps Lock.
+    pub fn set_automatic_caps(&mut self, shifted: bool) {
+        if !self.caps_locked {
+            self.shifted = shifted;
+        }
+    }
+
+    /// Cycle through off -> one-shot Shift -> Caps Lock -> off.
+    pub fn toggle_shift(&mut self) {
+        match (self.shifted, self.caps_locked) {
+            (false, _) => self.set_shift(true, false),
+            (true, false) => self.set_shift(true, true),
+            (true, true) => self.set_shift(false, false),
+        }
+    }
+
+    /// Format text using the current Shift state and consume one-shot Shift.
+    /// Unicode uppercase expansion is preserved (for example, ß -> SS).
+    pub fn consume_shift(&mut self, text: &str) -> String {
+        if !self.shifted {
+            return text.to_owned();
+        }
+        let formatted = text.chars().flat_map(char::to_uppercase).collect();
+        if !self.caps_locked {
+            self.shifted = false;
+        }
+        formatted
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,6 +220,58 @@ mod tests {
     }
 
 
+
+    #[test]
+    fn keyboard_ui_state_cycles_shift_and_caps_lock() {
+        let mut state = KeyboardUiState::default();
+
+        state.toggle_shift();
+        assert!(state.shifted());
+        assert!(!state.caps_locked());
+
+        assert_eq!(state.consume_shift("hello"), "HELLO");
+        assert!(!state.shifted());
+
+        state.toggle_shift();
+        state.toggle_shift();
+        assert!(state.shifted());
+        assert!(state.caps_locked());
+
+        state.set_automatic_caps(false);
+        assert!(state.shifted(), "editor capitalization must not clear Caps Lock");
+        assert_eq!(state.consume_shift("straße"), "STRASSE");
+        assert!(state.shifted(), "Caps Lock must remain active after typing");
+
+        state.toggle_shift();
+        assert!(!state.shifted());
+        assert!(!state.caps_locked());
+    }
+
+    #[test]
+    fn keyboard_ui_state_clamps_symbol_layers() {
+        let mut state = KeyboardUiState::default();
+        for (requested, expected) in [(-1, 0), (0, 0), (1, 1), (2, 2), (3, 2)] {
+            state.set_layer(requested);
+            assert_eq!(state.layer(), expected);
+        }
+    }
+
+    #[test]
+    fn keyboard_ui_state_auto_caps_updates_only_unlocked_shift() {
+        let mut state = KeyboardUiState::default();
+        state.set_automatic_caps(true);
+        assert!(state.shifted());
+        assert!(!state.caps_locked());
+
+        state.set_shift(true, true);
+        state.set_automatic_caps(false);
+        assert!(state.shifted());
+        assert!(state.caps_locked());
+
+        state.set_shift(false, false);
+        assert!(!state.shifted());
+        assert!(!state.caps_locked());
+    }
 
     #[test]
     fn symbol_layers_match_the_keyboard_catalog() {
