@@ -346,6 +346,13 @@ class KeyboardService : InputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         nativeKeyboard?.releaseAll()
+        // Never carry a partially typed T9 word into another editor or app.
+        RustCore.t9Reset()
+        nativeKeyboard?.let { view ->
+            view.suggestions = emptyList()
+            view.showSuggestions = false
+            view.suggestionPlaceholder = false
+        }
         js("releaseAll()")
         super.onFinishInputView(finishingInput)
     }
