@@ -195,7 +195,7 @@ class KeyboardService : InputMethodService() {
             override fun onBackspace() { Bridge().backspace() }
             override fun onSpace() {
                 if (view.t9InputActive) nativeT9Accept()
-                else Bridge().space(view.keyboardSettings.autocorrect && view.keyboardSettings.suggestions, view.languageCode)
+                else Bridge().space(view.keyboardSettings.autocorrect, view.languageCode)
             }
             override fun onEnter() {
                 if (view.t9InputActive) nativeT9Enter()
