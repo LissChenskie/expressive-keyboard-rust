@@ -345,6 +345,7 @@ class KeyboardService : InputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        nativeKeyboard?.releaseAll()
         js("releaseAll()")
         super.onFinishInputView(finishingInput)
     }
