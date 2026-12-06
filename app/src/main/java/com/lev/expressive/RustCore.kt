@@ -24,6 +24,17 @@ internal object RustCore {
     private external fun keyboardSymbolRowsNative(layer: Int): String
     private external fun t9GroupsNative(language: String): String
     private external fun punctuationOptionsNative(): String
+    private external fun keyboardUiSetLayerNative(layer: Int): Int
+    private external fun keyboardUiSetShiftNative(shifted: Boolean, capsLocked: Boolean): Int
+    private external fun keyboardUiSetAutoCapsNative(shifted: Boolean): Int
+    private external fun keyboardUiToggleShiftNative(): Int
+    private external fun keyboardUiShiftFlagsNative(): Int
+    private external fun keyboardUiConsumeShiftNative(text: String): String
+
+    // Fallback state keeps the preview usable if the native library cannot be loaded.
+    private var fallbackKeyboardLayer = 0
+    private var fallbackKeyboardShifted = false
+    private var fallbackKeyboardCapsLocked = false
 
     fun loadDictionary(language: String, path: String): Boolean {
         if (!loaded) return false
@@ -123,5 +134,89 @@ internal object RustCore {
         if (!loaded) return ""
         return runCatching { t9CurrentSequenceNative() }.getOrDefault("")
     }
+
+    private fun fallbackKeyboardFlags(): Int =
+        (if (fallbackKeyboardShifted) 1 else 0) or
+            (if (fallbackKeyboardCapsLocked) 2 else 0)
+
+    private fun decodeKeyboardFlags(flags: Int): Pair<Boolean, Boolean> =
+        (flags and 1 != 0) to (flags and 2 != 0)
+
+    @Synchronized
+    fun setKeyboardLayer(layer: Int): Int {
+        val requested = layer.coerceIn(0, 2)
+        fallbackKeyboardLayer = requested
+        val result = if (loaded) runCatching { keyboardUiSetLayerNative(requested) }.getOrDefault(requested) else requested
+        fallbackKeyboardLayer = result.coerceIn(0, 2)
+        return fallbackKeyboardLayer
+    }
+
+    @Synchronized
+    fun setKeyboardShift(shifted: Boolean, capsLocked: Boolean): Pair<Boolean, Boolean> {
+        fallbackKeyboardShifted = shifted
+        fallbackKeyboardCapsLocked = shifted && capsLocked
+        val flags = if (loaded) runCatching {
+            keyboardUiSetShiftNative(shifted, capsLocked)
+        }.getOrDefault(fallbackKeyboardFlags()) else fallbackKeyboardFlags()
+        return decodeKeyboardFlags(flags)
+    }
+
+    @Synchronized
+    fun setKeyboardAutoCaps(shifted: Boolean): Pair<Boolean, Boolean> {
+        if (!fallbackKeyboardCapsLocked) fallbackKeyboardShifted = shifted
+        val flags = if (loaded) runCatching {
+            keyboardUiSetAutoCapsNative(shifted)
+        }.getOrDefault(fallbackKeyboardFlags()) else fallbackKeyboardFlags()
+        return decodeKeyboardFlags(flags)
+    }
+
+    @Synchronized
+    fun toggleKeyboardShift(): Pair<Boolean, Boolean> {
+        when {
+            !fallbackKeyboardShifted -> {
+                fallbackKeyboardShifted = true
+                fallbackKeyboardCapsLocked = false
+            }
+            !fallbackKeyboardCapsLocked -> {
+                fallbackKeyboardShifted = true
+                fallbackKeyboardCapsLocked = true
+            }
+            else -> {
+                fallbackKeyboardShifted = false
+                fallbackKeyboardCapsLocked = false
+            }
+        }
+        val flags = if (loaded) runCatching {
+            keyboardUiToggleShiftNative()
+        }.getOrDefault(fallbackKeyboardFlags()) else fallbackKeyboardFlags()
+        return decodeKeyboardFlags(flags)
+    }
+
+    @Synchronized
+    fun keyboardShiftState(): Pair<Boolean, Boolean> {
+        val flags = if (loaded) runCatching {
+            keyboardUiShiftFlagsNative()
+        }.getOrDefault(fallbackKeyboardFlags()) else fallbackKeyboardFlags()
+        val decoded = decodeKeyboardFlags(flags)
+        fallbackKeyboardShifted = decoded.first
+        fallbackKeyboardCapsLocked = decoded.second
+        return decoded
+    }
+
+    @Synchronized
+    fun consumeKeyboardShift(text: String): String {
+        if (loaded) {
+            val result = runCatching { keyboardUiConsumeShiftNative(text) }
+            if (result.isSuccess) {
+                keyboardShiftState()
+                return result.getOrThrow()
+            }
+        }
+        if (!fallbackKeyboardShifted) return text
+        val formatted = text.uppercase()
+        if (!fallbackKeyboardCapsLocked) fallbackKeyboardShifted = false
+        return formatted
+    }
+
     fun isAvailable(): Boolean = loaded
 }
