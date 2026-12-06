@@ -118,10 +118,10 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         private set
     var enterLabel: String = "↵"
         set(value) { field = value; invalidate() }
-    var punctuationLeft: String = ","
-        set(value) { field = value; invalidate() }
-    var punctuationRight: String = "."
-        set(value) { field = value; invalidate() }
+    var punctuationLeft: String = RustCore.keyboardPunctuation("left")
+        set(value) { field = RustCore.setKeyboardPunctuation("left", value); invalidate() }
+    var punctuationRight: String = RustCore.keyboardPunctuation("right")
+        set(value) { field = RustCore.setKeyboardPunctuation("right", value); invalidate() }
 
     // Cached for drawing only; the Rust core owns the authoritative layer value.
     private var layer = RustCore.setKeyboardLayer(0)
