@@ -157,6 +157,7 @@ pub struct KeyboardUiState {
     layer: u8,
     shifted: bool,
     caps_locked: bool,
+    punctuation: PunctuationConfig,
 }
 
 impl KeyboardUiState {
