@@ -1,0 +1,3443 @@
+[
+{
+"w": "naw",
+"list": [
+"naw",
+"nawab"
+],
+"fix": null
+},
+{
+"w": "эоому",
+"list": [
+"этому",
+"эоому"
+],
+"fix": "этому"
+},
+{
+"w": "совсемм",
+"list": [
+"совсем",
+"совсемм"
+],
+"fix": "совсем"
+},
+{
+"w": "sxit",
+"list": [
+"sit",
+"sxit",
+"suit"
+],
+"fix": "sit"
+},
+{
+"w": "midleton",
+"list": [
+"middleton",
+"midleton"
+],
+"fix": "middleton"
+},
+{
+"w": "дсотаточно",
+"list": [
+"достаточно",
+"дсотаточно"
+],
+"fix": "достаточно"
+},
+{
+"w": "пра",
+"list": [
+"пора",
+"пра",
+"прав"
+],
+"fix": "пора"
+},
+{
+"w": "под",
+"list": [
+"под",
+"подожди",
+"подумал"
+],
+"fix": null
+},
+{
+"w": "отуда",
+"list": [
+"откуда",
+"отуда",
+"туда"
+],
+"fix": "откуда"
+},
+{
+"w": "cal",
+"list": [
+"cal",
+"call",
+"called"
+],
+"fix": null
+},
+{
+"w": "Твою",
+"list": [
+"Твою"
+],
+"fix": null
+},
+{
+"w": "hi",
+"list": [
+"hi",
+"him",
+"his"
+],
+"fix": null
+},
+{
+"w": "тола",
+"list": [
+"стола",
+"тола",
+"толпа"
+],
+"fix": "стола"
+},
+{
+"w": "нкиогда",
+"list": [
+"никогда",
+"нкиогда"
+],
+"fix": "никогда"
+},
+{
+"w": "csnteen",
+"list": [
+"canteen",
+"csnteen"
+],
+"fix": "canteen"
+},
+{
+"w": "дложно",
+"list": [
+"должно",
+"дложно",
+"сложно"
+],
+"fix": "должно"
+},
+{
+"w": "County",
+"list": [
+"County"
+],
+"fix": null
+},
+{
+"w": "essy",
+"list": [
+"easy",
+"essy",
+"messy"
+],
+"fix": "easy"
+},
+{
+"w": "ркии",
+"list": [
+"рики",
+"ркии"
+],
+"fix": "рики"
+},
+{
+"w": "тогдаа",
+"list": [
+"тогда",
+"тогдаа"
+],
+"fix": "тогда"
+},
+{
+"w": "прошу",
+"list": [
+"прошу"
+],
+"fix": null
+},
+{
+"w": "телаа",
+"list": [
+"тела",
+"телаа",
+"телка"
+],
+"fix": "тела"
+},
+{
+"w": "Свои",
+"list": [
+"Свои",
+"Своих",
+"Своим"
+],
+"fix": null
+},
+{
+"w": "сегодняя",
+"list": [
+"сегодня",
+"сегодняя"
+],
+"fix": "сегодня"
+},
+{
+"w": "rwoan",
+"list": [
+"rowan",
+"rwoan",
+"roan"
+],
+"fix": "rowan"
+},
+{
+"w": "соошнит",
+"list": [
+"стошнит",
+"соошнит"
+],
+"fix": "стошнит"
+},
+{
+"w": "myelf",
+"list": [
+"myself",
+"myelf"
+],
+"fix": "myself"
+},
+{
+"w": "aapect",
+"list": [
+"aspect",
+"aapect"
+],
+"fix": "aspect"
+},
+{
+"w": "присшествие",
+"list": [
+"происшествие",
+"присшествие"
+],
+"fix": "происшествие"
+},
+{
+"w": "phone",
+"list": [
+"phone",
+"phones",
+"phoned"
+],
+"fix": null
+},
+{
+"w": "кто-то",
+"list": [
+"кто-то"
+],
+"fix": null
+},
+{
+"w": "overdoo",
+"list": [
+"overdo",
+"overdoo"
+],
+"fix": "overdo"
+},
+{
+"w": "уебдила",
+"list": [
+"убедила",
+"уебдила"
+],
+"fix": "убедила"
+},
+{
+"w": "obe",
+"list": [
+"be",
+"obe",
+"one"
+],
+"fix": "be"
+},
+{
+"w": "збаыла",
+"list": [
+"забыла",
+"збаыла"
+],
+"fix": "забыла"
+},
+{
+"w": "сачстливо",
+"list": [
+"счастливо",
+"сачстливо"
+],
+"fix": "счастливо"
+},
+{
+"w": "ohter",
+"list": [
+"other",
+"ohter",
+"outer"
+],
+"fix": "other"
+},
+{
+"w": "until",
+"list": [
+"until",
+"untill"
+],
+"fix": null
+},
+{
+"w": "Встречу",
+"list": [
+"Встречу",
+"Встречусь"
+],
+"fix": null
+},
+{
+"w": "можду",
+"list": [
+"между",
+"можду",
+"морду"
+],
+"fix": "между"
+},
+{
+"w": "ovr",
+"list": [
+"over",
+"ovr",
+"or"
+],
+"fix": "over"
+},
+{
+"w": "msintains",
+"list": [
+"maintains",
+"msintains"
+],
+"fix": "maintains"
+},
+{
+"w": "пирзнательна",
+"list": [
+"признательна",
+"пирзнательна"
+],
+"fix": "признательна"
+},
+{
+"w": "be",
+"list": [
+"be",
+"been",
+"because"
+],
+"fix": null
+},
+{
+"w": "кйо",
+"list": [
+"кто",
+"кйо",
+"ко"
+],
+"fix": "кто"
+},
+{
+"w": "cr",
+"list": [
+"car",
+"cr",
+"or"
+],
+"fix": null
+},
+{
+"w": "тот",
+"list": [
+"тот",
+"тото",
+"тотчас"
+],
+"fix": null
+},
+{
+"w": "рукии",
+"list": [
+"руки",
+"рукии"
+],
+"fix": "руки"
+},
+{
+"w": "Верху",
+"list": [
+"Верху",
+"Верхушка",
+"Верхушки"
+],
+"fix": null
+},
+{
+"w": "Sexually",
+"list": [
+"Sexually"
+],
+"fix": null
+},
+{
+"w": "Найму",
+"list": [
+"Найму"
+],
+"fix": null
+},
+{
+"w": "детии",
+"list": [
+"дети",
+"детии",
+"детки"
+],
+"fix": "дети"
+},
+{
+"w": "offended",
+"list": [
+"offended"
+],
+"fix": null
+},
+{
+"w": "stuart",
+"list": [
+"stuart"
+],
+"fix": null
+},
+{
+"w": "пещ",
+"list": [
+"пеп",
+"пещ",
+"пей"
+],
+"fix": "пеп"
+},
+{
+"w": "собщений",
+"list": [
+"сообщений",
+"собщений"
+],
+"fix": "сообщений"
+},
+{
+"w": "дой",
+"list": [
+"до",
+"дой",
+"мой"
+],
+"fix": "до"
+},
+{
+"w": "Вот",
+"list": [
+"Вот",
+"Вот-вот",
+"Воттак"
+],
+"fix": null
+},
+{
+"w": "kenw",
+"list": [
+"knew",
+"kenw",
+"ken"
+],
+"fix": "knew"
+},
+{
+"w": "Relic",
+"list": [
+"Relic",
+"Relics"
+],
+"fix": null
+},
+{
+"w": "sray",
+"list": [
+"say",
+"sray",
+"stay"
+],
+"fix": "say"
+},
+{
+"w": "cold",
+"list": [
+"cold",
+"colder",
+"coldest"
+],
+"fix": null
+},
+{
+"w": "Door",
+"list": [
+"Door",
+"Doors",
+"Doorbell"
+],
+"fix": null
+},
+{
+"w": "потомм",
+"list": [
+"потом",
+"потомм",
+"потому"
+],
+"fix": "потом"
+},
+{
+"w": "milli",
+"list": [
+"milli",
+"million",
+"millions"
+],
+"fix": null
+},
+{
+"w": "canteen",
+"list": [
+"canteen",
+"canteens"
+],
+"fix": null
+},
+{
+"w": "Забыла",
+"list": [
+"Забыла"
+],
+"fix": null
+},
+{
+"w": "тебяя",
+"list": [
+"тебя",
+"тебяя"
+],
+"fix": "тебя"
+},
+{
+"w": "дсотанется",
+"list": [
+"достанется",
+"дсотанется"
+],
+"fix": "достанется"
+},
+{
+"w": "смется",
+"list": [
+"смеется",
+"смется",
+"смеются"
+],
+"fix": "смеется"
+},
+{
+"w": "знако",
+"list": [
+"знаком",
+"знако",
+"знак"
+],
+"fix": "знаком"
+},
+{
+"w": "sull",
+"list": [
+"full",
+"sull",
+"skull"
+],
+"fix": "full"
+},
+{
+"w": "соазала",
+"list": [
+"сказала",
+"соазала"
+],
+"fix": "сказала"
+},
+{
+"w": "доки",
+"list": [
+"доки"
+],
+"fix": null
+},
+{
+"w": "Torture",
+"list": [
+"Torture",
+"Tortured",
+"Tortures"
+],
+"fix": null
+},
+{
+"w": "моть",
+"list": [
+"мать",
+"моть",
+"хоть"
+],
+"fix": "мать"
+},
+{
+"w": "Armed",
+"list": [
+"Armed"
+],
+"fix": null
+},
+{
+"w": "разве",
+"list": [
+"разве",
+"разведки",
+"разведка"
+],
+"fix": null
+},
+{
+"w": "Видеть",
+"list": [
+"Видеть",
+"Видеться"
+],
+"fix": null
+},
+{
+"w": "br",
+"list": [
+"br",
+"brother",
+"bring"
+],
+"fix": null
+},
+{
+"w": "виеть",
+"list": [
+"видеть",
+"виеть",
+"висеть"
+],
+"fix": "видеть"
+},
+{
+"w": "moorss",
+"list": [
+"moors",
+"moorss"
+],
+"fix": "moors"
+},
+{
+"w": "ssnford",
+"list": [
+"sanford",
+"ssnford"
+],
+"fix": "sanford"
+},
+{
+"w": "джекс",
+"list": [
+"джекс",
+"джексон",
+"джексона"
+],
+"fix": null
+},
+{
+"w": "wxere",
+"list": [
+"were",
+"wxere",
+"where"
+],
+"fix": "were"
+},
+{
+"w": "pe",
+"list": [
+"we",
+"pe",
+"me"
+],
+"fix": null
+},
+{
+"w": "тоою",
+"list": [
+"твою",
+"тоою",
+"тобою"
+],
+"fix": "твою"
+},
+{
+"w": "заыла",
+"list": [
+"забыла",
+"заыла",
+"зашла"
+],
+"fix": "забыла"
+},
+{
+"w": "теапию",
+"list": [
+"терапию",
+"теапию"
+],
+"fix": "терапию"
+},
+{
+"w": "csae",
+"list": [
+"case",
+"csae",
+"sae"
+],
+"fix": "case"
+},
+{
+"w": "парой",
+"list": [
+"парой"
+],
+"fix": null
+},
+{
+"w": "after",
+"list": [
+"after",
+"afternoon",
+"afterwards"
+],
+"fix": null
+},
+{
+"w": "пр",
+"list": [
+"пр",
+"просто",
+"привет"
+],
+"fix": null
+},
+{
+"w": "ваа",
+"list": [
+"вас",
+"ваа",
+"вам"
+],
+"fix": "вас"
+},
+{
+"w": "Раньше",
+"list": [
+"Раньше"
+],
+"fix": null
+},
+{
+"w": "anotherr",
+"list": [
+"another",
+"anotherr"
+],
+"fix": "another"
+},
+{
+"w": "наму",
+"list": [
+"нам",
+"наму",
+"нами"
+],
+"fix": "нам"
+},
+{
+"w": "масло",
+"list": [
+"масло",
+"маслом"
+],
+"fix": null
+},
+{
+"w": "total",
+"list": [
+"total",
+"totally",
+"totaled"
+],
+"fix": null
+},
+{
+"w": "прежниее",
+"list": [
+"прежние",
+"прежниее",
+"прежнее"
+],
+"fix": "прежние"
+},
+{
+"w": "поедставлял",
+"list": [
+"представлял",
+"поедставлял"
+],
+"fix": "представлял"
+},
+{
+"w": "мтаь",
+"list": [
+"мать",
+"мтаь"
+],
+"fix": "мать"
+},
+{
+"w": "intent",
+"list": [
+"intent",
+"intention",
+"intentions"
+],
+"fix": null
+},
+{
+"w": "vwnding",
+"list": [
+"vending",
+"vwnding"
+],
+"fix": "vending"
+},
+{
+"w": "wouldn",
+"list": [
+"wouldn",
+"wouldn't",
+"wouldnt"
+],
+"fix": null
+},
+{
+"w": "other",
+"list": [
+"other",
+"others",
+"otherwise"
+],
+"fix": null
+},
+{
+"w": "Дело",
+"list": [
+"Дело",
+"Делом",
+"Деловой"
+],
+"fix": null
+},
+{
+"w": "Стошнит",
+"list": [
+"Стошнит"
+],
+"fix": null
+},
+{
+"w": "дол",
+"list": [
+"до",
+"дол",
+"дом"
+],
+"fix": "до"
+},
+{
+"w": "ni",
+"list": [
+"ni",
+"night",
+"nice"
+],
+"fix": null
+},
+{
+"w": "aply",
+"list": [
+"apply",
+"aply",
+"ally"
+],
+"fix": "apply"
+},
+{
+"w": "сообщенийй",
+"list": [
+"сообщений",
+"сообщенийй"
+],
+"fix": "сообщений"
+},
+{
+"w": "csll",
+"list": [
+"call",
+"csll",
+"cell"
+],
+"fix": "call"
+},
+{
+"w": "mfaia",
+"list": [
+"mafia",
+"mfaia",
+"maia"
+],
+"fix": "mafia"
+},
+{
+"w": "msyelf",
+"list": [
+"myself",
+"msyelf"
+],
+"fix": "myself"
+},
+{
+"w": "didd",
+"list": [
+"did",
+"didd",
+"didn"
+],
+"fix": "did"
+},
+{
+"w": "tcatical",
+"list": [
+"tactical",
+"tcatical"
+],
+"fix": "tactical"
+},
+{
+"w": "offendedd",
+"list": [
+"offended",
+"offendedd"
+],
+"fix": "offended"
+},
+{
+"w": "подсказкуу",
+"list": [
+"подсказку",
+"подсказкуу"
+],
+"fix": "подсказку"
+},
+{
+"w": "thinks",
+"list": [
+"thinks"
+],
+"fix": null
+},
+{
+"w": "mor",
+"list": [
+"more",
+"mor",
+"or"
+],
+"fix": "more"
+},
+{
+"w": "pleasee",
+"list": [
+"please",
+"pleasee",
+"pleased"
+],
+"fix": "please"
+},
+{
+"w": "твю",
+"list": [
+"твою",
+"твю",
+"тв"
+],
+"fix": "твою"
+},
+{
+"w": "полхо",
+"list": [
+"плохо",
+"полхо",
+"полно"
+],
+"fix": "плохо"
+},
+{
+"w": "Цепь",
+"list": [
+"Цепь",
+"Цепью"
+],
+"fix": null
+},
+{
+"w": "ple",
+"list": [
+"ple",
+"please",
+"pleasure"
+],
+"fix": null
+},
+{
+"w": "grind",
+"list": [
+"grind",
+"grinding",
+"grinder"
+],
+"fix": null
+},
+{
+"w": "веху",
+"list": [
+"верху",
+"веху",
+"веду"
+],
+"fix": "верху"
+},
+{
+"w": "рвано",
+"list": [
+"равно",
+"рвано",
+"рано"
+],
+"fix": "равно"
+},
+{
+"w": "setphens",
+"list": [
+"stephens",
+"setphens"
+],
+"fix": "stephens"
+},
+{
+"w": "еурнды",
+"list": [
+"ерунды",
+"еурнды"
+],
+"fix": "ерунды"
+},
+{
+"w": "pech",
+"list": [
+"peach",
+"pech",
+"perch"
+],
+"fix": "peach"
+},
+{
+"w": "чоловек",
+"list": [
+"человек",
+"чоловек"
+],
+"fix": "человек"
+},
+{
+"w": "Klingons",
+"list": [
+"Klingons"
+],
+"fix": null
+},
+{
+"w": "cuold",
+"list": [
+"could",
+"cuold",
+"cold"
+],
+"fix": "could"
+},
+{
+"w": "sien",
+"list": [
+"seen",
+"sien",
+"siren"
+],
+"fix": "seen"
+},
+{
+"w": "With",
+"list": [
+"With",
+"Without",
+"Within"
+],
+"fix": null
+},
+{
+"w": "yers",
+"list": [
+"years",
+"yers",
+"yes"
+],
+"fix": "years"
+},
+{
+"w": "smae",
+"list": [
+"same",
+"smae",
+"mae"
+],
+"fix": "same"
+},
+{
+"w": "хоь",
+"list": [
+"хоть",
+"хоь",
+"ход"
+],
+"fix": "хоть"
+},
+{
+"w": "розве",
+"list": [
+"разве",
+"розве",
+"розе"
+],
+"fix": "разве"
+},
+{
+"w": "Been",
+"list": [
+"Been"
+],
+"fix": null
+},
+{
+"w": "suk",
+"list": [
+"suk",
+"suki"
+],
+"fix": null
+},
+{
+"w": "Bruno",
+"list": [
+"Bruno"
+],
+"fix": null
+},
+{
+"w": "breakupp",
+"list": [
+"breakup",
+"breakupp",
+"breakups"
+],
+"fix": "breakup"
+},
+{
+"w": "кокая",
+"list": [
+"какая",
+"кокая"
+],
+"fix": "какая"
+},
+{
+"w": "nciely",
+"list": [
+"nicely",
+"nciely"
+],
+"fix": "nicely"
+},
+{
+"w": "fww",
+"list": [
+"few",
+"fww",
+"aww"
+],
+"fix": "few"
+},
+{
+"w": "Обращайся",
+"list": [
+"Обращайся"
+],
+"fix": null
+},
+{
+"w": "over",
+"list": [
+"over",
+"overnight",
+"overcome"
+],
+"fix": null
+},
+{
+"w": "Callum",
+"list": [
+"Callum"
+],
+"fix": null
+},
+{
+"w": "ibventing",
+"list": [
+"inventing",
+"ibventing"
+],
+"fix": "inventing"
+},
+{
+"w": "iedntities",
+"list": [
+"identities",
+"iedntities"
+],
+"fix": "identities"
+},
+{
+"w": "bitt",
+"list": [
+"bit",
+"bitt",
+"butt"
+],
+"fix": "bit"
+},
+{
+"w": "подачаа",
+"list": [
+"подача",
+"подачаа"
+],
+"fix": "подача"
+},
+{
+"w": "cmomitment",
+"list": [
+"commitment",
+"cmomitment"
+],
+"fix": "commitment"
+},
+{
+"w": "Больше",
+"list": [
+"Больше",
+"Большее",
+"Большего"
+],
+"fix": null
+},
+{
+"w": "помочь",
+"list": [
+"помочь"
+],
+"fix": null
+},
+{
+"w": "tirture",
+"list": [
+"torture",
+"tirture"
+],
+"fix": "torture"
+},
+{
+"w": "эоспедиции",
+"list": [
+"экспедиции",
+"эоспедиции"
+],
+"fix": "экспедиции"
+},
+{
+"w": "ру",
+"list": [
+"ру",
+"руки",
+"руку"
+],
+"fix": null
+},
+{
+"w": "заот",
+"list": [
+"зато",
+"заот",
+"забот"
+],
+"fix": "зато"
+},
+{
+"w": "оосюда",
+"list": [
+"отсюда",
+"оосюда"
+],
+"fix": "отсюда"
+},
+{
+"w": "threee",
+"list": [
+"three",
+"threee",
+"threes"
+],
+"fix": "three"
+},
+{
+"w": "смертии",
+"list": [
+"смерти",
+"смертии"
+],
+"fix": "смерти"
+},
+{
+"w": "произойти",
+"list": [
+"произойти"
+],
+"fix": null
+},
+{
+"w": "Сказала",
+"list": [
+"Сказала"
+],
+"fix": null
+},
+{
+"w": "Creepy",
+"list": [
+"Creepy"
+],
+"fix": null
+},
+{
+"w": "qxoted",
+"list": [
+"quoted",
+"qxoted"
+],
+"fix": "quoted"
+},
+{
+"w": "происшествие",
+"list": [
+"происшествие"
+],
+"fix": null
+},
+{
+"w": "Дни",
+"list": [
+"Дни"
+],
+"fix": null
+},
+{
+"w": "кла",
+"list": [
+"ла",
+"кла",
+"клан"
+],
+"fix": "ла"
+},
+{
+"w": "lufetimes",
+"list": [
+"lifetimes",
+"lufetimes"
+],
+"fix": "lifetimes"
+},
+{
+"w": "алкоголя",
+"list": [
+"алкоголя"
+],
+"fix": null
+},
+{
+"w": "тобя",
+"list": [
+"тебя",
+"тобя",
+"тоби"
+],
+"fix": "тебя"
+},
+{
+"w": "canteenn",
+"list": [
+"canteen",
+"canteenn",
+"canteens"
+],
+"fix": "canteen"
+},
+{
+"w": "пом",
+"list": [
+"по",
+"пом",
+"том"
+],
+"fix": "по"
+},
+{
+"w": "lax",
+"list": [
+"law",
+"lax",
+"laxmi"
+],
+"fix": "law"
+},
+{
+"w": "свои",
+"list": [
+"свои",
+"своих",
+"своим"
+],
+"fix": null
+},
+{
+"w": "callumm",
+"list": [
+"callum",
+"callumm"
+],
+"fix": "callum"
+},
+{
+"w": "abut",
+"list": [
+"about",
+"abut",
+"but"
+],
+"fix": "about"
+},
+{
+"w": "деи",
+"list": [
+"дети",
+"деи",
+"идеи"
+],
+"fix": "дети"
+},
+{
+"w": "сторудников",
+"list": [
+"сотрудников",
+"сторудников"
+],
+"fix": "сотрудников"
+},
+{
+"w": "пони",
+"list": [
+"пони",
+"понимаю",
+"понимаешь"
+],
+"fix": null
+},
+{
+"w": "psasive",
+"list": [
+"passive",
+"psasive"
+],
+"fix": "passive"
+},
+{
+"w": "ладно",
+"list": [
+"ладно",
+"ладно-ладно"
+],
+"fix": null
+},
+{
+"w": "comitment",
+"list": [
+"commitment",
+"comitment"
+],
+"fix": "commitment"
+},
+{
+"w": "отцаа",
+"list": [
+"отца",
+"отцаа"
+],
+"fix": "отца"
+},
+{
+"w": "Наши",
+"list": [
+"Наши",
+"Наших",
+"Нашим"
+],
+"fix": null
+},
+{
+"w": "Пирожные",
+"list": [
+"Пирожные"
+],
+"fix": null
+},
+{
+"w": "cslled",
+"list": [
+"called",
+"cslled"
+],
+"fix": "called"
+},
+{
+"w": "their",
+"list": [
+"their",
+"theirs"
+],
+"fix": null
+},
+{
+"w": "пержние",
+"list": [
+"прежние",
+"пержние"
+],
+"fix": "прежние"
+},
+{
+"w": "соеется",
+"list": [
+"смеется",
+"соеется"
+],
+"fix": "смеется"
+},
+{
+"w": "aiplanes",
+"list": [
+"airplanes",
+"aiplanes"
+],
+"fix": "airplanes"
+},
+{
+"w": "се",
+"list": [
+"се",
+"сейчас",
+"себя"
+],
+"fix": null
+},
+{
+"w": "geinding",
+"list": [
+"grinding",
+"geinding"
+],
+"fix": "grinding"
+},
+{
+"w": "руских",
+"list": [
+"русских",
+"руских"
+],
+"fix": "русских"
+},
+{
+"w": "Grinding",
+"list": [
+"Grinding"
+],
+"fix": null
+},
+{
+"w": "Скажу",
+"list": [
+"Скажу",
+"Скажут"
+],
+"fix": null
+},
+{
+"w": "попытаюсь",
+"list": [
+"попытаюсь"
+],
+"fix": null
+},
+{
+"w": "peachh",
+"list": [
+"peach",
+"peachh",
+"peachy"
+],
+"fix": "peach"
+},
+{
+"w": "зрдавом",
+"list": [
+"здравом",
+"зрдавом"
+],
+"fix": "здравом"
+},
+{
+"w": "эоим",
+"list": [
+"этим",
+"эоим",
+"моим"
+],
+"fix": "этим"
+},
+{
+"w": "wyh",
+"list": [
+"why",
+"wyh",
+"wh"
+],
+"fix": "why"
+},
+{
+"w": "ноши",
+"list": [
+"наши",
+"ноши",
+"ноги"
+],
+"fix": "наши"
+},
+{
+"w": "thir",
+"list": [
+"their",
+"thir",
+"this"
+],
+"fix": "their"
+},
+{
+"w": "пострадать",
+"list": [
+"пострадать"
+],
+"fix": null
+},
+{
+"w": "why",
+"list": [
+"why"
+],
+"fix": null
+},
+{
+"w": "nirthern",
+"list": [
+"northern",
+"nirthern"
+],
+"fix": "northern"
+},
+{
+"w": "scent",
+"list": [
+"scent",
+"scented",
+"scents"
+],
+"fix": null
+},
+{
+"w": "каманах",
+"list": [
+"карманах",
+"каманах"
+],
+"fix": "карманах"
+},
+{
+"w": "знешь",
+"list": [
+"знаешь",
+"знешь"
+],
+"fix": "знаешь"
+},
+{
+"w": "sattus",
+"list": [
+"status",
+"sattus"
+],
+"fix": "status"
+},
+{
+"w": "wanna",
+"list": [
+"wanna",
+"wannabe",
+"wannabes"
+],
+"fix": null
+},
+{
+"w": "Сын",
+"list": [
+"Сын",
+"Сына",
+"Сынок"
+],
+"fix": null
+},
+{
+"w": "Fortunate",
+"list": [
+"Fortunate",
+"Fortunately"
+],
+"fix": null
+},
+{
+"w": "exactly",
+"list": [
+"exactly"
+],
+"fix": null
+},
+{
+"w": "Soar",
+"list": [
+"Soar",
+"Soaring",
+"Soared"
+],
+"fix": null
+},
+{
+"w": "dsmn",
+"list": [
+"damn",
+"dsmn"
+],
+"fix": "damn"
+},
+{
+"w": "inventingg",
+"list": [
+"inventing",
+"inventingg"
+],
+"fix": "inventing"
+},
+{
+"w": "фейри",
+"list": [
+"фейри"
+],
+"fix": null
+},
+{
+"w": "ужном",
+"list": [
+"ужином",
+"ужном",
+"нужном"
+],
+"fix": "ужином"
+},
+{
+"w": "экскурсияя",
+"list": [
+"экскурсия",
+"экскурсияя"
+],
+"fix": "экскурсия"
+},
+{
+"w": "nucely",
+"list": [
+"nicely",
+"nucely"
+],
+"fix": "nicely"
+},
+{
+"w": "miantains",
+"list": [
+"maintains",
+"miantains"
+],
+"fix": "maintains"
+},
+{
+"w": "парла",
+"list": [
+"пара",
+"парла",
+"карла"
+],
+"fix": "пара"
+},
+{
+"w": "commi",
+"list": [
+"commit",
+"commi",
+"commie"
+],
+"fix": "commit"
+},
+{
+"w": "ano",
+"list": [
+"no",
+"ano",
+"and"
+],
+"fix": "no"
+},
+{
+"w": "огр",
+"list": [
+"ого",
+"огр",
+"гор"
+],
+"fix": "ого"
+},
+{
+"w": "Okay",
+"list": [
+"Okay",
+"Okayed"
+],
+"fix": null
+},
+{
+"w": "офсом",
+"list": [
+"офисом",
+"офсом"
+],
+"fix": "офисом"
+},
+{
+"w": "бойцов",
+"list": [
+"бойцов"
+],
+"fix": null
+},
+{
+"w": "тоахнуть",
+"list": [
+"трахнуть",
+"тоахнуть"
+],
+"fix": "трахнуть"
+},
+{
+"w": "Once",
+"list": [
+"Once"
+],
+"fix": null
+},
+{
+"w": "srien",
+"list": [
+"siren",
+"srien",
+"rien"
+],
+"fix": "siren"
+},
+{
+"w": "Зачем",
+"list": [
+"Зачем",
+"Зачем-то"
+],
+"fix": null
+},
+{
+"w": "rutledgee",
+"list": [
+"rutledge",
+"rutledgee"
+],
+"fix": "rutledge"
+},
+{
+"w": "ройсом",
+"list": [
+"рейсом",
+"ройсом",
+"россом"
+],
+"fix": "рейсом"
+},
+{
+"w": "куена",
+"list": [
+"кузена",
+"куена",
+"кена"
+],
+"fix": "кузена"
+},
+{
+"w": "знакомства",
+"list": [
+"знакомства"
+],
+"fix": null
+},
+{
+"w": "Naw",
+"list": [
+"Naw",
+"Nawab"
+],
+"fix": null
+},
+{
+"w": "cehrokee",
+"list": [
+"cherokee",
+"cehrokee"
+],
+"fix": "cherokee"
+},
+{
+"w": "whtever",
+"list": [
+"whatever",
+"whtever",
+"whoever"
+],
+"fix": "whatever"
+},
+{
+"w": "сил",
+"list": [
+"сил",
+"сильно",
+"силы"
+],
+"fix": null
+},
+{
+"w": "еог",
+"list": [
+"его",
+"еог",
+"мог"
+],
+"fix": "его"
+},
+{
+"w": "вики",
+"list": [
+"вики",
+"викингов",
+"викинг"
+],
+"fix": null
+},
+{
+"w": "Заставила",
+"list": [
+"Заставила"
+],
+"fix": null
+},
+{
+"w": "st",
+"list": [
+"st",
+"still",
+"stop"
+],
+"fix": null
+},
+{
+"w": "World",
+"list": [
+"World",
+"Worlds",
+"Worldwide"
+],
+"fix": null
+},
+{
+"w": "сынн",
+"list": [
+"сын",
+"сынн",
+"сына"
+],
+"fix": "сын"
+},
+{
+"w": "grains",
+"list": [
+"grains"
+],
+"fix": null
+},
+{
+"w": "trippingg",
+"list": [
+"tripping",
+"trippingg"
+],
+"fix": "tripping"
+},
+{
+"w": "ркеламу",
+"list": [
+"рекламу",
+"ркеламу"
+],
+"fix": "рекламу"
+},
+{
+"w": "inorming",
+"list": [
+"informing",
+"inorming"
+],
+"fix": "informing"
+},
+{
+"w": "оин",
+"list": [
+"они",
+"оин",
+"один"
+],
+"fix": "они"
+},
+{
+"w": "Music",
+"list": [
+"Music",
+"Musical",
+"Musician"
+],
+"fix": null
+},
+{
+"w": "name",
+"list": [
+"name",
+"named",
+"names"
+],
+"fix": null
+},
+{
+"w": "бороду",
+"list": [
+"бороду"
+],
+"fix": null
+},
+{
+"w": "уоедила",
+"list": [
+"убедила",
+"уоедила"
+],
+"fix": "убедила"
+},
+{
+"w": "воски",
+"list": [
+"виски",
+"воски",
+"соски"
+],
+"fix": "виски"
+},
+{
+"w": "reolution",
+"list": [
+"revolution",
+"reolution",
+"resolution"
+],
+"fix": "revolution"
+},
+{
+"w": "раьше",
+"list": [
+"раньше",
+"раьше"
+],
+"fix": "раньше"
+},
+{
+"w": "тма",
+"list": [
+"там",
+"тма",
+"та"
+],
+"fix": "там"
+},
+{
+"w": "crepy",
+"list": [
+"creepy",
+"crepy",
+"crept"
+],
+"fix": "creepy"
+},
+{
+"w": "info",
+"list": [
+"info",
+"information",
+"inform"
+],
+"fix": null
+},
+{
+"w": "праламента",
+"list": [
+"парламента",
+"праламента"
+],
+"fix": "парламента"
+},
+{
+"w": "Together",
+"list": [
+"Together",
+"Togetherness"
+],
+"fix": null
+},
+{
+"w": "somee",
+"list": [
+"some",
+"somee",
+"smee"
+],
+"fix": "some"
+},
+{
+"w": "докторр",
+"list": [
+"доктор",
+"докторр",
+"доктора"
+],
+"fix": "доктор"
+},
+{
+"w": "eay",
+"list": [
+"say",
+"eay",
+"easy"
+],
+"fix": "say"
+},
+{
+"w": "pas",
+"list": [
+"pas",
+"past",
+"pass"
+],
+"fix": null
+},
+{
+"w": "наи",
+"list": [
+"на",
+"наи",
+"нам"
+],
+"fix": "на"
+},
+{
+"w": "Change",
+"list": [
+"Change",
+"Changed",
+"Changes"
+],
+"fix": null
+},
+{
+"w": "peach",
+"list": [
+"peach",
+"peaches",
+"peachy"
+],
+"fix": null
+},
+{
+"w": "indigenous",
+"list": [
+"indigenous"
+],
+"fix": null
+},
+{
+"w": "Танцы",
+"list": [
+"Танцы"
+],
+"fix": null
+},
+{
+"w": "Isn",
+"list": [
+"Isn",
+"Isn't",
+"Isnt"
+],
+"fix": null
+},
+{
+"w": "им",
+"list": [
+"им",
+"именно",
+"имя"
+],
+"fix": null
+},
+{
+"w": "alliedd",
+"list": [
+"allied",
+"alliedd"
+],
+"fix": "allied"
+},
+{
+"w": "уоином",
+"list": [
+"ужином",
+"уоином",
+"воином"
+],
+"fix": "ужином"
+},
+{
+"w": "siht",
+"list": [
+"sit",
+"siht",
+"sight"
+],
+"fix": "sit"
+},
+{
+"w": "боагодарности",
+"list": [
+"благодарности",
+"боагодарности"
+],
+"fix": "благодарности"
+},
+{
+"w": "brakup",
+"list": [
+"breakup",
+"brakup"
+],
+"fix": "breakup"
+},
+{
+"w": "жизни",
+"list": [
+"жизни"
+],
+"fix": null
+},
+{
+"w": "Выбирать",
+"list": [
+"Выбирать",
+"Выбираться"
+],
+"fix": null
+},
+{
+"w": "cre",
+"list": [
+"care",
+"cre",
+"are"
+],
+"fix": "care"
+},
+{
+"w": "Даже",
+"list": [
+"Даже"
+],
+"fix": null
+},
+{
+"w": "axlied",
+"list": [
+"allied",
+"axlied"
+],
+"fix": "allied"
+},
+{
+"w": "поежние",
+"list": [
+"прежние",
+"поежние"
+],
+"fix": "прежние"
+},
+{
+"w": "catchy",
+"list": [
+"catch",
+"catchy"
+],
+"fix": "catch"
+},
+{
+"w": "et",
+"list": [
+"et",
+"ethan",
+"eternal"
+],
+"fix": null
+},
+{
+"w": "Hubbard",
+"list": [
+"Hubbard"
+],
+"fix": null
+},
+{
+"w": "раньшее",
+"list": [
+"раньше",
+"раньшее"
+],
+"fix": "раньше"
+},
+{
+"w": "lunk",
+"list": [
+"luck",
+"lunk",
+"link"
+],
+"fix": "luck"
+},
+{
+"w": "couldd",
+"list": [
+"could",
+"couldd",
+"couldn"
+],
+"fix": "could"
+},
+{
+"w": "am",
+"list": [
+"am",
+"amazing",
+"american"
+],
+"fix": null
+},
+{
+"w": "Few",
+"list": [
+"Few",
+"Fewer"
+],
+"fix": null
+},
+{
+"w": "Article",
+"list": [
+"Article",
+"Articles"
+],
+"fix": null
+},
+{
+"w": "donn",
+"list": [
+"don",
+"donn",
+"down"
+],
+"fix": "don"
+},
+{
+"w": "Сегодня",
+"list": [
+"Сегодня",
+"Сегодняшнего",
+"Сегодняшний"
+],
+"fix": null
+},
+{
+"w": "Верна",
+"list": [
+"Верна",
+"Верная"
+],
+"fix": null
+},
+{
+"w": "мома",
+"list": [
+"мама",
+"мома",
+"дома"
+],
+"fix": "мама"
+},
+{
+"w": "его",
+"list": [
+"его",
+"егодн",
+"его-то"
+],
+"fix": null
+},
+{
+"w": "Отсюда",
+"list": [
+"Отсюда"
+],
+"fix": null
+},
+{
+"w": "ерунды",
+"list": [
+"ерунды"
+],
+"fix": null
+},
+{
+"w": "lumit",
+"list": [
+"limit",
+"lumit"
+],
+"fix": "limit"
+},
+{
+"w": "tel",
+"list": [
+"tel",
+"tell",
+"telling"
+],
+"fix": null
+},
+{
+"w": "оочаянно",
+"list": [
+"отчаянно",
+"оочаянно"
+],
+"fix": "отчаянно"
+},
+{
+"w": "занешь",
+"list": [
+"знаешь",
+"занешь"
+],
+"fix": "знаешь"
+},
+{
+"w": "девч",
+"list": [
+"дев",
+"девч",
+"девы"
+],
+"fix": "дев"
+},
+{
+"w": "подает",
+"list": [
+"подает"
+],
+"fix": null
+},
+{
+"w": "быа",
+"list": [
+"была",
+"быа",
+"бы"
+],
+"fix": "была"
+},
+{
+"w": "жини",
+"list": [
+"жизни",
+"жини",
+"жили"
+],
+"fix": "жизни"
+},
+{
+"w": "oirginated",
+"list": [
+"originated",
+"oirginated"
+],
+"fix": "originated"
+},
+{
+"w": "Хотите",
+"list": [
+"Хотите"
+],
+"fix": null
+},
+{
+"w": "indig",
+"list": [
+"india",
+"indig",
+"indigo"
+],
+"fix": "india"
+},
+{
+"w": "bale",
+"list": [
+"able",
+"bale",
+"ball"
+],
+"fix": "able"
+},
+{
+"w": "Talk",
+"list": [
+"Talk",
+"Talking",
+"Talked"
+],
+"fix": null
+},
+{
+"w": "нашии",
+"list": [
+"наши",
+"нашии",
+"нашли"
+],
+"fix": "наши"
+},
+{
+"w": "bimboo",
+"list": [
+"bimbo",
+"bimboo",
+"bamboo"
+],
+"fix": "bimbo"
+},
+{
+"w": "togetherr",
+"list": [
+"together",
+"togetherr"
+],
+"fix": "together"
+},
+{
+"w": "blazess",
+"list": [
+"blazes",
+"blazess"
+],
+"fix": "blazes"
+},
+{
+"w": "поача",
+"list": [
+"подача",
+"поача",
+"плача"
+],
+"fix": "подача"
+},
+{
+"w": "sime",
+"list": [
+"some",
+"sime",
+"time"
+],
+"fix": "some"
+},
+{
+"w": "скрывалаа",
+"list": [
+"скрывала",
+"скрывалаа"
+],
+"fix": "скрывала"
+},
+{
+"w": "кажетсяя",
+"list": [
+"кажется",
+"кажетсяя"
+],
+"fix": "кажется"
+},
+{
+"w": "article",
+"list": [
+"article",
+"articles"
+],
+"fix": null
+},
+{
+"w": "quoted",
+"list": [
+"quoted"
+],
+"fix": null
+},
+{
+"w": "несии",
+"list": [
+"нести",
+"несии",
+"неси"
+],
+"fix": "нести"
+},
+{
+"w": "thankk",
+"list": [
+"thank",
+"thankk",
+"thanks"
+],
+"fix": "thank"
+},
+{
+"w": "dont",
+"list": [
+"don't",
+"dont"
+],
+"fix": "don't"
+},
+{
+"w": "делоо",
+"list": [
+"дело",
+"делоо",
+"делом"
+],
+"fix": "дело"
+},
+{
+"w": "Отчаянно",
+"list": [
+"Отчаянно"
+],
+"fix": null
+},
+{
+"w": "toge",
+"list": [
+"tone",
+"toge",
+"tore"
+],
+"fix": "tone"
+},
+{
+"w": "sitt",
+"list": [
+"sit",
+"sitt",
+"site"
+],
+"fix": "sit"
+},
+{
+"w": "дум",
+"list": [
+"дом",
+"дум",
+"дам"
+],
+"fix": "дом"
+},
+{
+"w": "maintainss",
+"list": [
+"maintains",
+"maintainss"
+],
+"fix": "maintains"
+},
+{
+"w": "location",
+"list": [
+"location",
+"locations"
+],
+"fix": null
+},
+{
+"w": "дтеи",
+"list": [
+"дети",
+"дтеи"
+],
+"fix": "дети"
+},
+{
+"w": "did",
+"list": [
+"did",
+"didn't",
+"didn"
+],
+"fix": null
+},
+{
+"w": "пооже",
+"list": [
+"похоже",
+"пооже",
+"позже"
+],
+"fix": "похоже"
+},
+{
+"w": "Лишь",
+"list": [
+"Лишь"
+],
+"fix": null
+},
+{
+"w": "axmo",
+"list": [
+"ammo",
+"axmo",
+"amo"
+],
+"fix": "ammo"
+},
+{
+"w": "Sure",
+"list": [
+"Sure",
+"Surely",
+"Suresh"
+],
+"fix": null
+},
+{
+"w": "сомое",
+"list": [
+"самое",
+"сомое"
+],
+"fix": "самое"
+},
+{
+"w": "tryy",
+"list": [
+"try",
+"tryy",
+"troy"
+],
+"fix": "try"
+},
+{
+"w": "Indigenous",
+"list": [
+"Indigenous"
+],
+"fix": null
+},
+{
+"w": "wou",
+"list": [
+"you",
+"wou",
+"won"
+],
+"fix": "you"
+},
+{
+"w": "sxent",
+"list": [
+"sent",
+"sxent",
+"spent"
+],
+"fix": "sent"
+},
+{
+"w": "Ладно-ладно",
+"list": [
+"Ладно-ладно"
+],
+"fix": null
+},
+{
+"w": "сег",
+"list": [
+"снег",
+"сег",
+"сего"
+],
+"fix": "снег"
+},
+{
+"w": "txeir",
+"list": [
+"their",
+"txeir"
+],
+"fix": "their"
+},
+{
+"w": "grnding",
+"list": [
+"grinding",
+"grnding",
+"grading"
+],
+"fix": "grinding"
+},
+{
+"w": "limit",
+"list": [
+"limit",
+"limited",
+"limits"
+],
+"fix": null
+},
+{
+"w": "поишлите",
+"list": [
+"пришлите",
+"поишлите",
+"пошлите"
+],
+"fix": "пришлите"
+},
+{
+"w": "Saw",
+"list": [
+"Saw",
+"Sawyer",
+"Sawdust"
+],
+"fix": null
+},
+{
+"w": "раве",
+"list": [
+"разве",
+"раве",
+"праве"
+],
+"fix": "разве"
+},
+{
+"w": "Morning",
+"list": [
+"Morning",
+"Mornings"
+],
+"fix": null
+},
+{
+"w": "peobably",
+"list": [
+"probably",
+"peobably"
+],
+"fix": "probably"
+},
+{
+"w": "locationn",
+"list": [
+"location",
+"locationn",
+"locations"
+],
+"fix": "location"
+},
+{
+"w": "freezee",
+"list": [
+"freeze",
+"freezee",
+"freezer"
+],
+"fix": "freeze"
+},
+{
+"w": "Miss",
+"list": [
+"Miss",
+"Missing",
+"Missed"
+],
+"fix": null
+},
+{
+"w": "wuth",
+"list": [
+"with",
+"wuth",
+"ruth"
+],
+"fix": "with"
+},
+{
+"w": "этии",
+"list": [
+"этим",
+"этии",
+"эти"
+],
+"fix": "этим"
+},
+{
+"w": "карм",
+"list": [
+"карл",
+"карм",
+"карма"
+],
+"fix": "карл"
+},
+{
+"w": "Надеюсь",
+"list": [
+"Надеюсь"
+],
+"fix": null
+},
+{
+"w": "poing",
+"list": [
+"going",
+"poing",
+"doing"
+],
+"fix": "going"
+},
+{
+"w": "Thank",
+"list": [
+"Thank",
+"Thanks",
+"Thanksgiving"
+],
+"fix": null
+},
+{
+"w": "Бык",
+"list": [
+"Бык",
+"Быка",
+"Быков"
+],
+"fix": null
+},
+{
+"w": "Кой",
+"list": [
+"Мой",
+"Кой",
+"Ко"
+],
+"fix": "Мой"
+},
+{
+"w": "reruited",
+"list": [
+"recruited",
+"reruited"
+],
+"fix": "recruited"
+},
+{
+"w": "crestt",
+"list": [
+"crest",
+"crestt"
+],
+"fix": "crest"
+},
+{
+"w": "род",
+"list": [
+"род",
+"родители",
+"родителей"
+],
+"fix": null
+},
+{
+"w": "Всем",
+"list": [
+"Всем",
+"Всему",
+"Всеми"
+],
+"fix": null
+},
+{
+"w": "Жизни",
+"list": [
+"Жизни"
+],
+"fix": null
+},
+{
+"w": "Bronze",
+"list": [
+"Bronze"
+],
+"fix": null
+},
+{
+"w": "evn",
+"list": [
+"even",
+"evn",
+"evan"
+],
+"fix": "even"
+},
+{
+"w": "еое",
+"list": [
+"ее",
+"еое",
+"еще"
+],
+"fix": "ее"
+},
+{
+"w": "Grains",
+"list": [
+"Grains"
+],
+"fix": null
+},
+{
+"w": "andd",
+"list": [
+"and",
+"andd",
+"add"
+],
+"fix": "and"
+},
+{
+"w": "Help",
+"list": [
+"Help",
+"Helping",
+"Helped"
+],
+"fix": null
+},
+{
+"w": "msot",
+"list": [
+"most",
+"msot",
+"mot"
+],
+"fix": "most"
+},
+{
+"w": "men",
+"list": [
+"men",
+"mention",
+"mentioned"
+],
+"fix": null
+},
+{
+"w": "wouldnn",
+"list": [
+"wouldn",
+"wouldnn",
+"wouldnt"
+],
+"fix": "wouldn"
+},
+{
+"w": "клэй",
+"list": [
+"клэй"
+],
+"fix": null
+},
+{
+"w": "thought",
+"list": [
+"thought",
+"thoughts",
+"thoughtful"
+],
+"fix": null
+},
+{
+"w": "должныы",
+"list": [
+"должны",
+"должныы",
+"должным"
+],
+"fix": "должны"
+},
+{
+"w": "Tell",
+"list": [
+"Tell",
+"Telling",
+"Tells"
+],
+"fix": null
+},
+{
+"w": "Читай",
+"list": [
+"Читай",
+"Читайте"
+],
+"fix": null
+},
+{
+"w": "lot",
+"list": [
+"lot",
+"lots",
+"lottery"
+],
+"fix": null
+},
+{
+"w": "которые",
+"list": [
+"которые"
+],
+"fix": null
+},
+{
+"w": "лоди",
+"list": [
+"люди",
+"лоди",
+"леди"
+],
+"fix": "люди"
+},
+{
+"w": "твойй",
+"list": [
+"твой",
+"твойй",
+"твоей"
+],
+"fix": "твой"
+},
+{
+"w": "blaming",
+"list": [
+"blaming"
+],
+"fix": null
+},
+{
+"w": "aog",
+"list": [
+"ago",
+"aog",
+"dog"
+],
+"fix": "ago"
+},
+{
+"w": "pasive",
+"list": [
+"passive",
+"pasive"
+],
+"fix": "passive"
+},
+{
+"w": "last",
+"list": [
+"last",
+"lasted",
+"lasts"
+],
+"fix": null
+},
+{
+"w": "aemed",
+"list": [
+"armed",
+"aemed",
+"aimed"
+],
+"fix": "armed"
+},
+{
+"w": "балгодарности",
+"list": [
+"благодарности",
+"балгодарности"
+],
+"fix": "благодарности"
+},
+{
+"w": "shitt",
+"list": [
+"shirt",
+"shitt",
+"shift"
+],
+"fix": "shirt"
+},
+{
+"w": "sht",
+"list": [
+"shut",
+"sht",
+"shot"
+],
+"fix": "shut"
+},
+{
+"w": "Whats",
+"list": [
+"what's",
+"Whats",
+"Whatsoever"
+],
+"fix": "what's"
+},
+{
+"w": "ска",
+"list": [
+"сша",
+"ска",
+"сока"
+],
+"fix": "сша"
+},
+{
+"w": "кто-тоо",
+"list": [
+"кто-то",
+"кто-тоо"
+],
+"fix": "кто-то"
+},
+{
+"w": "кт-то",
+"list": [
+"кто-то",
+"кт-то"
+],
+"fix": "кто-то"
+},
+{
+"w": "кот-то",
+"list": [
+"кто-то",
+"кот-то",
+"ком-то"
+],
+"fix": "кто-то"
+},
+{
+"w": "Teh",
+"list": [
+"The",
+"Teh",
+"Ten"
+],
+"fix": "The"
+},
+{
+"w": "HELO",
+"list": [
+"HELLO",
+"HELO",
+"HELP"
+],
+"fix": "HELLO"
+},
+{
+"w": "щас",
+"list": [
+"щас"
+],
+"fix": null
+},
+{
+"w": "ok",
+"list": [
+"ok",
+"okay",
+"oklahoma"
+],
+"fix": null
+}
+]

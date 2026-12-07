@@ -97,8 +97,8 @@ class KeyboardService : InputMethodService() {
                 try {
                     val fileName = when (language) {
                         "uk" -> "uk-50k.txt"
-                        "ru" -> "ru-100k.txt"
-                        else -> "en-80k.txt"
+                        "ru" -> "ru-upstream.txt"
+                        else -> "en-upstream.txt"
                     }
                     val dictionaryFile = File(filesDir, fileName)
                     if (!dictionaryFile.exists() || dictionaryFile.length() == 0L) {

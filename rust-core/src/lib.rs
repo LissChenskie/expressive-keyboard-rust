@@ -456,7 +456,7 @@ fn normalize_word(word: &str) -> String {
 
 fn is_dictionary_word(word: &str) -> bool {
     !word.is_empty()
-        && word.chars().all(|ch| ch.is_alphabetic() || ch == '\'' || ch == '’')
+        && word.chars().all(|ch| ch.is_alphabetic() || ch == '\'' || ch == '’' || ch == '-')
 }
 
 const EN_SHORT_WORDS: &str = "don't i'm it's can't that's you're i'll didn't what's let's i've doesn't isn't we're there's won't he's they're she's wasn't couldn't wouldn't haven't you'll aren't i'd shouldn't you've we'll who's here's weren't we've they'll hasn't ain't you'd where's how's he'll she'll they've they'd we'd y'all";
@@ -636,8 +636,18 @@ fn match_case(source: &str, candidate: &str) -> String {
     candidate.to_owned()
 }
 
-fn is_bad_candidate(word: &str) -> bool {
-    !is_dictionary_word(word)
+// Upstream DICT_BAD: profanity is accepted as a valid word but is never offered
+// as a completion or a correction (data copied from upstream dict.js).
+fn is_bad_candidate(word: &str, language: &str) -> bool {
+    use std::sync::OnceLock;
+    static EN: OnceLock<HashSet<&'static str>> = OnceLock::new();
+    static RU: OnceLock<HashSet<&'static str>> = OnceLock::new();
+    let set = match language {
+        "en" => EN.get_or_init(|| include_str!("../data/bad_en.txt").split_whitespace().collect()),
+        "ru" => RU.get_or_init(|| include_str!("../data/bad_ru.txt").split_whitespace().collect()),
+        _ => return !is_dictionary_word(word),
+    };
+    !is_dictionary_word(word) || set.contains(word)
 }
 
 fn compute_word_suggestions(
@@ -673,14 +683,14 @@ fn compute_word_suggestions(
         }
         if word.chars().count() > normalized.chars().count()
             && word.starts_with(&normalized)
-            && !is_bad_candidate(word)
+            && !is_bad_candidate(word, language)
         {
             completions.push(word.clone());
         }
     }
 
     let weak = rank.is_some_and(|r| {
-        r > 15_000 && !is_bad_candidate(&normalized) && !is_safe_slang(&normalized, language)
+        r > 15_000 && !is_bad_candidate(&normalized, language) && !is_safe_slang(&normalized, language)
     });
 
     let mut fixes: Vec<String> = Vec::new();
@@ -690,7 +700,7 @@ fn compute_word_suggestions(
             if candidates.len() >= 12 {
                 break;
             }
-            if word == &normalized || is_bad_candidate(word) {
+            if word == &normalized || is_bad_candidate(word, language) {
                 continue;
             }
             let penalty = near_one_penalty(&normalized_chars, word, language);
@@ -726,7 +736,9 @@ fn compute_word_suggestions(
     }
 
     let fix = if let Some(forced_word) = forced.as_ref() {
-        Some(match_case(input, forced_word))
+        // upstream: the forced form is used as-is, upper-cased only for ALL-CAPS input
+        let all_caps = input.chars().count() > 1 && input == input.to_uppercase() && input != input.to_lowercase();
+        Some(if all_caps { forced_word.to_uppercase() } else { forced_word.clone() })
     } else if !valid && normalized_chars.len() >= 3 {
         fixes.first().map(|word| match_case(input, word))
     } else {
@@ -957,4 +969,38 @@ pub extern "system" fn Java_com_lev_expressive_RustCore_t9SuggestionsNative(
     env.new_string(json)
         .map(|value| value.into_raw())
         .unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg(test)]
+mod upstream_differential {
+    use super::*;
+    use std::path::PathBuf;
+
+    // Expected values were produced by running the *upstream* keyboard.html `computeSug`
+    // (NFT-BOBRS/expressive-keyboard @ da58094) under Node with upstream dict.js.
+    // The Rust port must reproduce them exactly on the same dictionary data.
+    #[test]
+    fn suggestions_match_upstream_javascript_on_recorded_cases() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let dicts = root.join("../app/src/main/assets/dictionaries");
+        let en = build_autocomplete_index(&std::fs::read_to_string(dicts.join("en-upstream.txt")).unwrap(), "en");
+        let ru = build_autocomplete_index(&std::fs::read_to_string(dicts.join("ru-upstream.txt")).unwrap(), "ru");
+        let cases: Vec<serde_json::Value> = serde_json::from_str(
+            &std::fs::read_to_string(root.join("tests/fixtures/upstream_suggestions.json")).unwrap(),
+        ).unwrap();
+        let mut failures = Vec::new();
+        for c in &cases {
+            let w = c["w"].as_str().unwrap();
+            let lw = w.to_lowercase();
+            let lang = if lw.chars().any(|ch| ('а'..='я').contains(&ch) || ch == 'ё') { "ru" } else { "en" };
+            let idx = if lang == "en" { &en } else { &ru };
+            let r = compute_word_suggestions(w, lang, &idx.0, &idx.1);
+            let want_list: Vec<String> = c["list"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_owned()).collect();
+            let want_fix = c["fix"].as_str().map(str::to_owned);
+            if r.list != want_list || r.fix != want_fix {
+                failures.push(format!("{w}: want {want_list:?}/{want_fix:?}, got {:?}/{:?}", r.list, r.fix));
+            }
+        }
+        assert!(failures.is_empty(), "{} mismatches:\n{}", failures.len(), failures.join("\n"));
+    }
 }
