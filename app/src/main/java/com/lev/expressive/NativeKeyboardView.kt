@@ -395,6 +395,15 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             }
         }
     }
+    /** Height this keyboard must occupy; never fill the whole screen. */
+    var fixedHeightPx: Int = 0
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = if (fixedHeightPx > 0) fixedHeightPx else (292f * density).toInt()
+        setMeasuredDimension(w, h)
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         paint.typeface = nativeTypeface()
@@ -412,7 +421,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         val pad = 5f * density
         val topHeight = 40f * density
         drawToolbar(canvas, pad, pad, width - pad, pad + topHeight)
-        val rowsTop = pad + topHeight + 7f * density
+        val rowsTop = pad + topHeight + 6f * density   // body gap:6px in main
         val bottom = height - 7f * density
         if (panel == "clipboard" || panel == "emoji" || panel == "settings") {
             hits = emptyList()
@@ -499,7 +508,7 @@ internal class NativeKeyboardView(context: Context) : View(context) {
                     else -> color("text")
                 }
                 val label = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
-                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId)
+                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId, key.type)
                 if (key.secondary != null) {
                     paint.color = textColor
                     paint.alpha = 165
@@ -838,9 +847,9 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         panelHits = localHits
     }
     private fun keyFontSize(key: KeySpec): Float = when (key.type) {
-        KeySpec.Type.SPACE -> 11f
-        KeySpec.Type.FUNCTION -> 14f
-        else -> 22f
+        KeySpec.Type.SPACE -> 12f      // main keyboard.html: .space font-size:12px
+        KeySpec.Type.FUNCTION -> 15f   // .fn font-size:15px
+        else -> 23f                    // .k font-size:23px
     }
     private fun letterRow(row: Int): List<KeySpec> {
         val chars = rowsForLanguage[row]
@@ -903,12 +912,23 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         else -> "English"
     }
 
-    private fun drawKey(canvas: Canvas, rect: RectF, label: String, fill: Int, textColor: Int, textSize: Float, pressed: Boolean) {
-        val r = when (keyboardSettings.style) {
+    private fun drawKey(canvas: Canvas, rect0: RectF, label: String, fill: Int, textColor: Int, textSize: Float, pressed: Boolean, type: KeySpec.Type = KeySpec.Type.NORMAL) {
+        var r = when (keyboardSettings.style) {
             "matte" -> 7f * density
             "glass" -> 14f * density
-            else -> if (label.length > 10) 10f * density else radius
+            else -> radius
         }
+        // main keyboard.html: .space radius 999, .enter radius 20; .k.down = radius 24 + scale .88
+        if (type == KeySpec.Type.SPACE) r = 999f * density
+        if (type == KeySpec.Type.ACCENT) r = 20f * density
+        var rect = rect0
+        if (pressed) {
+            if (type != KeySpec.Type.SPACE) r = if (type == KeySpec.Type.ACCENT) 999f * density else 24f * density
+            val cx = rect0.centerX(); val cy = rect0.centerY()
+            val hw = rect0.width() * 0.88f / 2f; val hh = rect0.height() * 0.88f / 2f
+            rect = RectF(cx - hw, cy - hh, cx + hw, cy + hh)
+        }
+        r = minOf(r, rect.height() / 2f)
         paint.color = if (pressed) color("pressed") else fill
         paint.style = Paint.Style.FILL
         paint.alpha = if (keyboardSettings.style == "glass") 220 else 255

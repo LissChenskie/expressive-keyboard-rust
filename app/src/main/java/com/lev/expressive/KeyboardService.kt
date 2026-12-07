@@ -167,10 +167,8 @@ class KeyboardService : InputMethodService() {
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         keyboardBaseHeightDp = if (landscape) 210 else 292
         val view = NativeKeyboardView(this)
-        view.layoutParams = ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
-        )
+        val baseHeightPx = (keyboardBaseHeightDp * resources.displayMetrics.density).toInt()
+        view.fixedHeightPx = baseHeightPx
         view.keyboardSettings = loadNativeSettings()
         view.privacyMode = isSensitiveField()
         loadNativeBackground(view)
@@ -313,7 +311,11 @@ class KeyboardService : InputMethodService() {
                 }
                 val density = resources.displayMetrics.density
                 val target = ((keyboardBaseHeightDp + if (visible) 104 else 0) * density).toInt()
-                view.layoutParams = view.layoutParams.apply { height = target }
+                view.fixedHeightPx = target
+                keyboardRoot?.let { root ->
+                    root.layoutParams = root.layoutParams?.apply { height = target }
+                    root.requestLayout()
+                }
                 view.requestLayout()
             }
             override fun onSettingsChanged(settings: NativeKeyboardSettings) {
@@ -331,7 +333,14 @@ class KeyboardService : InputMethodService() {
         view.clipboardItems = synchronized(clips) { clips.toList() }
         ensureDictionaryLoaded(view.languageCode)
         main.post { refreshNativeSuggestions() }
-        return view
+        // The IME frame offers up to the whole screen height. A bare custom View would
+        // take all of it, so (like the WebView path) host it in a fixed-height container.
+        val container = FrameLayout(this).apply {
+            addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, baseHeightPx))
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, baseHeightPx)
+        }
+        keyboardRoot = container
+        return container
     }
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
