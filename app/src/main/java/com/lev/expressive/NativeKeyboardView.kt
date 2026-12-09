@@ -12,6 +12,7 @@ import android.graphics.fonts.FontStyle
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -150,6 +151,30 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     private var topHits: List<Hit> = emptyList()
     private var pressedRect: RectF? = null
     private var repeatBackspace = false
+
+    // ---- per-pointer key handling, mirrors keyboard.html pointer logic in main ----
+    private class KeyPointer(val id: String, val rect: RectF, val startX: Float, val startY: Float, val at: Long) {
+        var dx = 0f
+        var swiped = false
+        var done = false
+        var picker = false
+        var cursorMode = false
+        var cursorLastX = startX
+        var longTask: Runnable? = null
+        var cursorTask: Runnable? = null
+        var repeatTask: Runnable? = null
+        var selected: String? = null
+    }
+    private val keyPointers = HashMap<Int, KeyPointer>()
+    private val pressedIds = HashSet<String>()
+    private val poppedIds = HashSet<String>()
+    private var legacyActive = false
+    private var popupAnchor: RectF? = null
+    private var pickerSelected: String? = null
+    private var previewText: String? = null
+    private var previewKeyId: String? = null
+    private var previewRect: RectF? = null
+    private var spaceLabelOverride: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val longPress = Runnable { handleLongPress() }
@@ -446,6 +471,25 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         }
         hits = generated
         if (popupSide != null) drawPopup(canvas)
+        drawPreview(canvas)
+    }
+
+    /** Letter preview above the finger: main #pv (min 46dp, key*1.35 wide, 58dp high, radius 24, accent fill, 30sp). */
+    private fun drawPreview(canvas: Canvas) {
+        val text = previewText ?: return
+        val r = previewRect ?: return
+        if (popupSide != null) return
+        val w = max(46f * density, r.width() * 1.35f)
+        val left = (r.centerX() - w / 2f).coerceIn(2f * density, max(2f * density, width - w - 2f * density))
+        val top = max(0f, r.top - 64f * density)
+        val box = RectF(left, top, left + w, top + 58f * density)
+        paint.color = color("accent")
+        paint.alpha = 255
+        canvas.drawRoundRect(box, 24f * density, 24f * density, paint)
+        paint.color = color("accentText")
+        paint.textSize = 30f * density
+        val baseline = box.centerY() - (paint.ascent() + paint.descent()) / 2f
+        canvas.drawText(text, box.centerX(), baseline, paint)
     }
 
     private fun drawToolbar(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
@@ -496,19 +540,24 @@ internal class NativeKeyboardView(context: Context) : View(context) {
             val w = (fullWidth - totalGap) * key.weight / totalWeight
             val rect = RectF(x, y, x + w, y + rowHeight)
             if (key.type != KeySpec.Type.SPACER) {
-                val fill = when (key.type) {
+                val popped = key.id in poppedIds
+                val fill = if (popped) color("accent") else when (key.type) {
                     KeySpec.Type.ACCENT -> color("accent")
                     KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("function")
                     KeySpec.Type.NORMAL -> color("key")
                     KeySpec.Type.SPACER -> color("bg")
                 }
-                val textColor = when (key.type) {
+                val textColor = if (popped) color("accentText") else when (key.type) {
                     KeySpec.Type.ACCENT -> color("accentText")
                     KeySpec.Type.FUNCTION, KeySpec.Type.SPACE -> color("functionText")
                     else -> color("text")
                 }
-                val label = if (key.id.startsWith("letter:") && shifted) key.label.uppercase() else key.label
-                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId, key.type)
+                val label = when {
+                    key.type == KeySpec.Type.SPACE && spaceLabelOverride != null -> spaceLabelOverride!!
+                    key.id.startsWith("letter:") && shifted -> key.label.uppercase()
+                    else -> key.label
+                }
+                drawKey(canvas, rect, label, fill, textColor, keyFontSize(key), key.id == downId || key.id in pressedIds, key.type)
                 if (key.secondary != null) {
                     paint.color = textColor
                     paint.alpha = 165
@@ -950,28 +999,29 @@ internal class NativeKeyboardView(context: Context) : View(context) {
     }
 
     private fun drawPopup(canvas: Canvas) {
-        val anchor = hits.firstOrNull { it.id == downId }?.rect ?: return
+        val anchor = popupAnchor ?: hits.firstOrNull { it.id == downId }?.rect ?: return
         val cell = 34f * density
         val rowGap = 4f * density
         val cols = if (popupOptions.size <= 6) popupOptions.size else 6
         val rows = (popupOptions.size + cols - 1) / cols
-        val popupWidth = cols * cell + (cols - 1) * rowGap + 12f * density
-        val popupHeight = rows * cell + (rows - 1) * rowGap + 12f * density
-        val left = (anchor.centerX() - popupWidth / 2f).coerceIn(3f * density, width - popupWidth - 3f * density)
-        val top = (anchor.top - popupHeight - 5f * density).coerceAtLeast(3f * density)
+        val popupWidth = cols * cell + (cols - 1) * rowGap + 14f * density
+        val popupHeight = rows * cell + (rows - 1) * rowGap + 14f * density
+        val left = (anchor.centerX() - popupWidth / 2f).coerceIn(4f * density, max(4f * density, width - popupWidth - 4f * density))
+        val top = if (anchor.top - popupHeight - 7f * density >= 4f * density) anchor.top - popupHeight - 7f * density
+                  else min(height - popupHeight - 4f * density, anchor.bottom + 7f * density)
         val box = RectF(left, top, left + popupWidth, top + popupHeight)
         paint.color = color("function")
         canvas.drawRoundRect(box, 16f * density, 16f * density, paint)
         popupRects = popupOptions.mapIndexed { index, option ->
             val col = index % cols
             val row = index / cols
-            val x = left + 6f * density + col * (cell + rowGap)
-            val y = top + 6f * density + row * (cell + rowGap)
+            val x = left + 7f * density + col * (cell + rowGap)
+            val y = top + 7f * density + row * (cell + rowGap)
             val rect = RectF(x, y, x + cell, y + cell)
-            val selected = option == (if (popupSide == "punct:left") punctuationLeft else punctuationRight) &&
-                popupSide?.startsWith("punct:") == true
+            val selected = option == pickerSelected
+            val drawRect = if (selected) RectF(rect).apply { inset(-cell * 0.03f, -cell * 0.03f) } else rect
             paint.color = if (selected) color("accent") else color("key")
-            canvas.drawRoundRect(rect, 9f * density, 9f * density, paint)
+            canvas.drawRoundRect(drawRect, 10f * density, 10f * density, paint)
             paint.color = if (selected) color("accentText") else color("text")
             paint.textSize = 18f * density
             val baseline = rect.centerY() - (paint.ascent() + paint.descent()) / 2f
@@ -1008,6 +1058,13 @@ internal class NativeKeyboardView(context: Context) : View(context) {
      * This mirrors the legacy UI's releaseAll() behavior.
      */
     fun releaseAll() {
+        keyPointers.values.forEach { cancelTasks(it) }
+        keyPointers.clear()
+        pressedIds.clear(); poppedIds.clear()
+        popupAnchor = null; pickerSelected = null
+        previewText = null; previewKeyId = null; previewRect = null
+        spaceLabelOverride = null
+        legacyActive = false
         handler.removeCallbacks(longPress)
         handler.removeCallbacks(repeatDelete)
         repeatBackspace = false
@@ -1028,7 +1085,277 @@ internal class NativeKeyboardView(context: Context) : View(context) {
         super.onDetachedFromWindow()
     }
 
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                legacyActive = false
+                val x = event.x
+                val y = event.y
+                val topHit = topHits.any { it.rect.contains(x, y) }
+                val panelOpen = panel == "clipboard" || panel == "emoji" || panel == "translator" || panel == "settings"
+                val panelHit = panelOpen && panelHits.any { it.rect.contains(x, y) }
+                val keysHidden = panel == "clipboard" || panel == "emoji" || panel == "settings"
+                if (topHit || panelHit || keysHidden) {
+                    legacyActive = true
+                    return legacyTouch(event)
+                }
+                keyDown(event.getPointerId(0), x, y)
+                return true
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (legacyActive) return true
+                val i = event.actionIndex
+                keyDown(event.getPointerId(i), event.getX(i), event.getY(i))
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (legacyActive) return legacyTouch(event)
+                for (i in 0 until event.pointerCount) keyMove(event.getPointerId(i), event.getX(i), event.getY(i))
+                return true
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (legacyActive) return true
+                val i = event.actionIndex
+                keyUp(event.getPointerId(i), cancel = false)
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                if (legacyActive) {
+                    legacyActive = false
+                    return legacyTouch(event)
+                }
+                keyUp(event.getPointerId(event.actionIndex), cancel = false)
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (legacyActive) {
+                    legacyActive = false
+                    return legacyTouch(event)
+                }
+                keyPointers.keys.toList().forEach { keyUp(it, cancel = true) }
+                return true
+            }
+        }
+        return true
+    }
+
+    /** Nearest key like main's nearestKey(): inside a row pick the closest key, between rows only within 40dp. */
+    private fun keyHitAt(x: Float, y: Float): Hit? {
+        hits.firstOrNull { it.rect.contains(x, y) }?.let { return it }
+        val rowHits = hits.filter { y >= it.rect.top && y <= it.rect.bottom }
+        val pool = if (rowHits.isNotEmpty()) rowHits else hits
+        var best: Hit? = null
+        var bestD = if (rowHits.isNotEmpty()) Float.MAX_VALUE else (40f * density) * (40f * density)
+        for (h in pool) {
+            val dx = max(max(h.rect.left - x, 0f), x - h.rect.right)
+            val dy = max(max(h.rect.top - y, 0f), y - h.rect.bottom)
+            val d = dx * dx + dy * dy
+            if (d < bestD) { bestD = d; best = h }
+        }
+        return best
+    }
+
+    private fun numberFor(id: String): String? {
+        if (!id.startsWith("letter:")) return null
+        val index = letterRow(0).indexOfFirst { it.id == id }
+        return if (index in 0..9) (if (index == 9) "0" else (index + 1).toString()) else null
+    }
+
+    private fun altFor(id: String): String? {
+        if (!id.startsWith("letter:") || languageCode != "ru") return null
+        return when (id.removePrefix("letter:")) { "е" -> "ё"; "ь" -> "ъ"; else -> null }
+    }
+
+    private fun hasLongAction(id: String) = numberFor(id) != null || altFor(id) != null
+
+    private fun languageAtOffset(direction: Int): String {
+        val list = keyboardSettings.enabledLanguages
+        if (list.isEmpty()) return languageCode
+        val i = list.indexOf(languageCode).let { if (it < 0) 0 else it }
+        return list[((i + direction) % list.size + list.size) % list.size]
+    }
+
+    private fun typeShifted(text: String) {
+        val formatted = RustCore.consumeKeyboardShift(text)
+        applyShiftSnapshot(RustCore.keyboardShiftState())
+        inputText(formatted)
+    }
+
+    private fun keyDown(pid: Int, x: Float, y: Float) {
+        val hit = keyHitAt(x, y) ?: return
+        val id = hit.id
+        keyPointers.remove(pid)?.let { cancelTasks(it) }
+        val p = KeyPointer(id, RectF(hit.rect), x, y, SystemClock.uptimeMillis())
+        keyPointers[pid] = p
+        pressedIds.add(id)
+        if (id.startsWith("letter:") || id.startsWith("symbol:") || id.startsWith("punct:")) {
+            val label = when {
+                id.startsWith("letter:") -> id.removePrefix("letter:").let { if (shifted) it.uppercase() else it }
+                id.startsWith("symbol:") -> id.removePrefix("symbol:")
+                else -> if (id.endsWith("left")) punctuationLeft else punctuationRight
+            }
+            previewText = label
+            previewKeyId = id
+            previewRect = RectF(hit.rect)
+        }
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        when {
+            id == "space" -> {
+                if (panel != "translator") {
+                    val task = Runnable {
+                        if (keyPointers.containsValue(p) && !p.swiped) {
+                            p.cursorMode = true
+                            p.cursorLastX = p.startX
+                            poppedIds.add("space")
+                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            invalidate()
+                        }
+                    }
+                    p.cursorTask = task
+                    handler.postDelayed(task, 360L)
+                }
+            }
+            id == "bksp" -> {
+                inputBackspace()
+                val start = Runnable {
+                    val tick = object : Runnable {
+                        override fun run() {
+                            if (!keyPointers.containsValue(p)) return
+                            inputBackspace()
+                            handler.postDelayed(this, 50L)
+                        }
+                    }
+                    p.repeatTask = tick
+                    if (keyPointers.containsValue(p)) handler.post(tick)
+                }
+                p.longTask = start
+                handler.postDelayed(start, 420L)
+            }
+            id.startsWith("punct:") || hasLongAction(id) -> {
+                val task = Runnable { onKeyLongPress(p) }
+                p.longTask = task
+                handler.postDelayed(task, 390L)
+            }
+            else -> activate(id)
+        }
+        invalidate()
+    }
+
+    private fun onKeyLongPress(p: KeyPointer) {
+        if (!keyPointers.containsValue(p)) return
+        p.done = true
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        val id = p.id
+        if (id.startsWith("punct:")) {
+            p.picker = true
+            popupSide = id
+            popupOptions = punctuation
+            popupAnchor = p.rect
+            p.selected = null
+            pickerSelected = punctuation.firstOrNull()
+        } else {
+            val num = numberFor(id)
+            val alt = altFor(id)
+            poppedIds.add(id)
+            if (num != null && alt != null) {
+                p.picker = true
+                popupSide = "letter"
+                popupOptions = listOf(num, if (shifted) alt.uppercase() else alt)
+                popupAnchor = p.rect
+                p.selected = num
+                pickerSelected = num
+            } else if (num != null) {
+                previewText = num
+                typeShifted(num)
+            } else if (alt != null) {
+                previewText = if (shifted) alt.uppercase() else alt
+                typeShifted(alt)
+            }
+        }
+        invalidate()
+    }
+
+    private fun keyMove(pid: Int, x: Float, y: Float) {
+        val p = keyPointers[pid] ?: return
+        if (p.id == "space") {
+            p.dx = x - p.startX
+            val dy = kotlin.math.abs(y - p.startY)
+            val step = 12f * density
+            if (p.cursorMode) {
+                val delta = x - p.cursorLastX
+                if (dy < 34f * density && kotlin.math.abs(delta) >= step) {
+                    val steps = min(8, (kotlin.math.abs(delta) / step).toInt())
+                    val dir = if (delta > 0) 1 else -1
+                    listener?.onMoveCursor(dir, steps)
+                    p.cursorLastX += dir * steps * step
+                }
+            } else if (kotlin.math.abs(p.dx) > 42f * density && dy < 34f * density) {
+                p.swiped = true
+                p.cursorTask?.let { handler.removeCallbacks(it) }
+                poppedIds.add("space")
+                spaceLabelOverride = languageName(languageAtOffset(if (p.dx < 0) 1 else -1))
+                invalidate()
+            }
+        }
+        if (p.picker) {
+            val idx = popupRects.indexOfFirst { it.contains(x, y) }
+            p.selected = if (idx >= 0) popupOptions[idx] else null
+            pickerSelected = p.selected
+            invalidate()
+        }
+    }
+
+    private fun cancelTasks(p: KeyPointer) {
+        p.longTask?.let { handler.removeCallbacks(it) }
+        p.cursorTask?.let { handler.removeCallbacks(it) }
+        p.repeatTask?.let { handler.removeCallbacks(it) }
+    }
+
+    private fun keyUp(pid: Int, cancel: Boolean) {
+        val p = keyPointers.remove(pid) ?: return
+        cancelTasks(p)
+        if (!cancel) {
+            when {
+                p.picker -> p.selected?.let {
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    inputText(it)
+                }
+                p.id == "space" -> when {
+                    p.cursorMode -> Unit
+                    p.swiped -> listener?.onLanguageSwitch(if (p.dx < 0) 1 else -1)
+                    else -> inputSpace()
+                }
+                (p.id.startsWith("punct:") || hasLongAction(p.id)) && !p.done -> activate(p.id)
+            }
+        }
+        if (p.picker) {
+            popupSide = null
+            popupOptions = emptyList()
+            popupRects = emptyList()
+            popupAnchor = null
+            pickerSelected = null
+        }
+        if (p.id == "space") spaceLabelOverride = null
+        val id = p.id
+        val elapsed = SystemClock.uptimeMillis() - p.at
+        handler.postDelayed({
+            if (keyPointers.values.none { it.id == id }) {
+                pressedIds.remove(id)
+                poppedIds.remove(id)
+            }
+            invalidate()
+        }, max(0L, 90L - elapsed))
+        if (previewKeyId == id) {
+            handler.postDelayed({
+                if (keyPointers.values.none { it.id == id }) { previewText = null; previewKeyId = null; previewRect = null }
+                invalidate()
+            }, 70L)
+        }
+        invalidate()
+    }
+
+    private fun legacyTouch(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
